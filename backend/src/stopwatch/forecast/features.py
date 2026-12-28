@@ -18,6 +18,7 @@ Neither rule looks at the actual arrival, so the choice of rows does not leak th
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -30,7 +31,7 @@ from stopwatch.platform.blobstore import BlobStore
 from stopwatch.platform.duck import connect
 from stopwatch.rollups.compact import arrivals_key
 
-from .lake import fetch
+from .lake import fetch, fetch_all
 from .predictions import curated_predictions_key
 
 FEATURE_VERSION = "v1"
@@ -51,6 +52,12 @@ def features_key(agency_id: str, source: Source, d: date) -> str:
         f"features/delay/{FEATURE_VERSION}/source={source}/agency={agency_id}"
         f"/service_date={d.isoformat()}/part-0.parquet"
     )
+
+
+def available_days(lake: BlobStore, agency_id: str, source: Source) -> list[date]:
+    prefix = features_key(agency_id, source, date.min).split("service_date=")[0]
+    found = (re.search(r"service_date=(\d{4}-\d{2}-\d{2})/", k) for k in lake.list(prefix))
+    return sorted(date.fromisoformat(m.group(1)) for m in found if m)
 
 
 @dataclass(frozen=True)
@@ -127,6 +134,29 @@ def _load_history(con: Any, paths: list[Path]) -> None:
     con.execute("""
         CREATE TABLE hist_route AS SELECT route_id, direction_id, day_type, hour,
                median(delay_s) AS med, count(*) AS n FROM past GROUP BY ALL""")
+
+
+def history_key(agency_id: str, d: date, table: str) -> str:
+    return f"features/delay/{FEATURE_VERSION}/history/agency={agency_id}/service_date={d.isoformat()}/{table}.parquet"
+
+
+def _history_files(lake: BlobStore, agency_id: str, d: date, workdir: Path) -> list[Path]:
+    available = set(lake.list(f"curated/arrivals/agency={agency_id}/"))
+    keys = [arrivals_key(agency_id, d - timedelta(days=i)) for i in range(1, HISTORY_DAYS + 1)]
+    return fetch_all(lake, [k for k in keys if k in available], workdir)
+
+
+def write_history(agency: AgencyConfig, lake: BlobStore, d: date, workdir: Path) -> int:
+    """Publish what "normal" means for service day ``d``, for live scoring. Same tables as training."""
+    files = _history_files(lake, agency.id, d, workdir)
+    con = connect(workdir)
+    _load_history(con, files)
+    for table in ("stop", "route"):
+        out = workdir / f"history-{table}.parquet"
+        con.execute(f"COPY hist_{table} TO '{out.as_posix()}' (FORMAT parquet, COMPRESSION zstd)")
+        lake.put(history_key(agency.id, d, table), out.read_bytes(), content_type="application/vnd.apache.parquet")
+    con.close()
+    return len(files)
 
 
 def _build_table(con: Any, d: date, source: Source, routes: Path) -> None:
@@ -213,8 +243,7 @@ def build_day(
     if source == "logged" and not lake.list(curated_predictions_key(agency.id, d)):
         raise MissingInputError(f"no prediction log for {d}; use source=backfill")
 
-    past_keys = [arrivals_key(agency.id, d - timedelta(days=i)) for i in range(1, HISTORY_DAYS + 1)]
-    history = [fetch(lake, k, workdir) for k in past_keys if k in available]
+    history = _history_files(lake, agency.id, d, workdir)
 
     con = connect(workdir)
     _load_day(con, fetch(lake, arrivals_key(agency.id, d), workdir))
