@@ -18,6 +18,7 @@ export const FIXTURE_FILES: Record<string, string> = {
   [`${BUILD}/coverage.json`]: "mbta-coverage.json",
   "/data/v1/health/mbta.json": "mbta-health.json",
   "/data/v1/validation/mbta.json": "mbta-validation.json",
+  "/data/v1/forecast/mbta.json": "mbta-forecast.json", // invented numbers, for tests and mock mode only
 };
 
 export const ROUTE_DETAIL_FILES = ["mbta-route-1.json", "mbta-route-Red.json"];

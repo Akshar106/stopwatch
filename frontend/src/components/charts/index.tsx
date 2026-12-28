@@ -10,6 +10,7 @@ import styles from "./Charts.module.css";
 export const DelayHistogramChart = lazy(() => import("./DelayHistogramChart"));
 export const TrendChart = lazy(() => import("./TrendChart"));
 export const CoverageChart = lazy(() => import("./CoverageChart"));
+export const ForecastErrorChart = lazy(() => import("./ForecastErrorChart"));
 
 export function ChartFigure({
   title,

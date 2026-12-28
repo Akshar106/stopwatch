@@ -1,6 +1,7 @@
 import type {
   AgencyManifest,
   Coverage,
+  ForecastReport,
   Health,
   Manifest,
   RouteDetail,
@@ -95,6 +96,22 @@ export async function fetchValidation(
     return await fetchJson<Validation>(agency.paths.validation, signal);
   } catch (err) {
     // The validation report is optional ("should" tier): absence is not an error.
+    if (err instanceof DataError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+/** null until the delay model has been live for a day (the file does not exist yet). */
+export async function fetchForecastReport(
+  agencyId: string,
+  signal?: AbortSignal,
+): Promise<ForecastReport | null> {
+  try {
+    return await fetchJson<ForecastReport>(
+      `/data/v1/forecast/${encodeURIComponent(agencyId)}.json`,
+      signal,
+    );
+  } catch (err) {
     if (err instanceof DataError && err.status === 404) return null;
     throw err;
   }

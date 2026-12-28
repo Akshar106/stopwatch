@@ -169,6 +169,49 @@ export interface Validation {
   by_route: Record<string, { n: number; median_abs_error_s: number }>;
 }
 
+/** Average errors in seconds; the MBTA and "simple" columns are graded on the same arrivals. */
+export interface ForecastErrors {
+  mae_s: number | null;
+  agency_mae_s: number | null;
+  simple_mae_s: number | null;
+  within_60s_pct: number | null;
+  agency_within_60s_pct: number | null;
+}
+
+export interface ForecastDay extends ForecastErrors {
+  service_date: string;
+  model_version: string | null;
+  n: number;
+  scored_pct: number | null;
+  age_p95_s: number | null;
+  max_drift: number | null;
+}
+
+/** Nightly grading of the delay model (docs/contracts.md §3). */
+export interface ForecastReport {
+  schema_version: 1;
+  agency_id: string;
+  generated_at: string;
+  status: "ok" | "watch" | "problem";
+  findings: { level: "watch" | "problem"; text: string }[];
+  model: {
+    version: string;
+    kind: string;
+    uses_agency_forecast: boolean;
+    trained_through: string;
+    live_since: string;
+    test_mae_s: number | null;
+  } | null;
+  recent: ForecastErrors & {
+    days: number;
+    n: number;
+    by_horizon: Record<string, ForecastErrors>;
+  };
+  days: ForecastDay[];
+  drift: Record<string, number>;
+  drift_limit: number;
+}
+
 // ---------------------------------------------------------------------------
 // §4 Dynamic API
 // ---------------------------------------------------------------------------

@@ -72,6 +72,14 @@ const pages: {
     },
   },
   {
+    name: "forecast",
+    path: "/forecast",
+    ready: async (page) => {
+      await expect(page.getByText(/smaller than the MBTA/)).toBeVisible();
+      await expectChartDrawn(page.locator("figure").first());
+    },
+  },
+  {
     name: "health",
     path: "/health",
     ready: async (page) => {

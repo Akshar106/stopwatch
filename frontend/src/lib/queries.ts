@@ -2,6 +2,7 @@ import { useQueries, useQuery, type UseQueryResult } from "@tanstack/react-query
 import { useMemo } from "react";
 import {
   fetchCoverage,
+  fetchForecastReport,
   fetchHealth,
   fetchManifest,
   fetchRouteDetail,
@@ -133,6 +134,14 @@ export function useValidation(agency: AgencyManifest | null) {
     queryFn: ({ signal }) => fetchValidation(agency!, signal),
     enabled: !!agency,
     staleTime: 60 * 60_000,
+  });
+}
+
+export function useForecastReport(agencyId: string) {
+  return useQuery({
+    queryKey: ["forecast", agencyId],
+    queryFn: ({ signal }) => fetchForecastReport(agencyId, signal),
+    staleTime: 10 * 60_000,
   });
 }
 
