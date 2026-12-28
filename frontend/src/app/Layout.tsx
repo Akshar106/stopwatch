@@ -109,6 +109,9 @@ export function Layout() {
               <li>
                 <Link to="/health">Data health</Link>
               </li>
+              <li>
+                <Link to="/forecast">Delay forecasts</Link>
+              </li>
             </ul>
           </nav>
         </div>

@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:5173"
 
     ingest_enabled: bool = True
+    prediction_log_enabled: bool = True  # save agency predictions at 10/20/30 min (delay model training data)
     alerts_enabled: bool = False
     ask_enabled: bool = False
     demo_enabled: bool = True

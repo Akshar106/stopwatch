@@ -1,0 +1,298 @@
+{
+  "schema_version": 1,
+  "agency_id": "mbta",
+  "generated_at": "2026-10-19T08:46:10Z",
+  "status": "watch",
+  "findings": [
+    {
+      "level": "watch",
+      "text": "1 of the model's inputs looks different from the training data."
+    }
+  ],
+  "model": {
+    "version": "20260928-113412-lightgbm-with-agency",
+    "kind": "lightgbm",
+    "uses_agency_forecast": true,
+    "trained_through": "2026-09-13",
+    "live_since": "2026-09-28T11:52:03Z",
+    "test_mae_s": 79.4
+  },
+  "recent": {
+    "days": 7,
+    "n": 2810911,
+    "mae_s": 80.0,
+    "agency_mae_s": 90.14,
+    "simple_mae_s": 117.19,
+    "within_60s_pct": 57.99,
+    "agency_within_60s_pct": 54.72,
+    "by_horizon": {
+      "600": {
+        "mae_s": 56.0,
+        "agency_mae_s": 63.1,
+        "simple_mae_s": 82.03,
+        "within_60s_pct": 75.39,
+        "agency_within_60s_pct": 71.14
+      },
+      "1200": {
+        "mae_s": 80.0,
+        "agency_mae_s": 90.14,
+        "simple_mae_s": 117.19,
+        "within_60s_pct": 57.99,
+        "agency_within_60s_pct": 54.72
+      },
+      "1800": {
+        "mae_s": 104.0,
+        "agency_mae_s": 117.18,
+        "simple_mae_s": 152.35,
+        "within_60s_pct": 40.59,
+        "agency_within_60s_pct": 38.3
+      }
+    }
+  },
+  "days": [
+    {
+      "service_date": "2026-10-01",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 405956,
+      "mae_s": 73.12,
+      "agency_mae_s": 85.89,
+      "simple_mae_s": 111.65,
+      "within_60s_pct": 58.9,
+      "agency_within_60s_pct": 55.3,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-02",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 381298,
+      "mae_s": 77.91,
+      "agency_mae_s": 91.67,
+      "simple_mae_s": 119.17,
+      "within_60s_pct": 58.3,
+      "agency_within_60s_pct": 54.5,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-03",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 383856,
+      "mae_s": 88.4,
+      "agency_mae_s": 93.94,
+      "simple_mae_s": 122.13,
+      "within_60s_pct": 57.0,
+      "agency_within_60s_pct": 54.3,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-04",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 398132,
+      "mae_s": 84.29,
+      "agency_mae_s": 93.76,
+      "simple_mae_s": 121.88,
+      "within_60s_pct": 57.5,
+      "agency_within_60s_pct": 54.3,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-05",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 397152,
+      "mae_s": 90.78,
+      "agency_mae_s": 97.51,
+      "simple_mae_s": 126.77,
+      "within_60s_pct": 56.7,
+      "agency_within_60s_pct": 53.8,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-06",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 421988,
+      "mae_s": 85.26,
+      "agency_mae_s": 90.5,
+      "simple_mae_s": 117.65,
+      "within_60s_pct": 57.3,
+      "agency_within_60s_pct": 54.7,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-07",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 392676,
+      "mae_s": 84.99,
+      "agency_mae_s": 91.58,
+      "simple_mae_s": 119.06,
+      "within_60s_pct": 57.4,
+      "agency_within_60s_pct": 54.6,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-08",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 427965,
+      "mae_s": 71.94,
+      "agency_mae_s": 82.51,
+      "simple_mae_s": 107.27,
+      "within_60s_pct": 59.0,
+      "agency_within_60s_pct": 55.7,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-09",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 404405,
+      "mae_s": 79.92,
+      "agency_mae_s": 85.63,
+      "simple_mae_s": 111.32,
+      "within_60s_pct": 58.0,
+      "agency_within_60s_pct": 55.3,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-10",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 424020,
+      "mae_s": 69.7,
+      "agency_mae_s": 76.87,
+      "simple_mae_s": 99.94,
+      "within_60s_pct": 59.3,
+      "agency_within_60s_pct": 56.4,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-11",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 396208,
+      "mae_s": 68.9,
+      "agency_mae_s": 79.43,
+      "simple_mae_s": 103.26,
+      "within_60s_pct": 59.4,
+      "agency_within_60s_pct": 56.1,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-12",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 415890,
+      "mae_s": 69.81,
+      "agency_mae_s": 82.14,
+      "simple_mae_s": 106.79,
+      "within_60s_pct": 59.3,
+      "agency_within_60s_pct": 55.7,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-13",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 399132,
+      "mae_s": 74.4,
+      "agency_mae_s": 88.49,
+      "simple_mae_s": 115.03,
+      "within_60s_pct": 58.7,
+      "agency_within_60s_pct": 54.9,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-14",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 413316,
+      "mae_s": 84.62,
+      "agency_mae_s": 90.3,
+      "simple_mae_s": 117.39,
+      "within_60s_pct": 57.4,
+      "agency_within_60s_pct": 54.7,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-15",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 398887,
+      "mae_s": 80.52,
+      "agency_mae_s": 90.82,
+      "simple_mae_s": 118.06,
+      "within_60s_pct": 57.9,
+      "agency_within_60s_pct": 54.6,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-16",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 399995,
+      "mae_s": 81.44,
+      "agency_mae_s": 94.95,
+      "simple_mae_s": 123.44,
+      "within_60s_pct": 57.8,
+      "agency_within_60s_pct": 54.1,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-17",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 385313,
+      "mae_s": 87.2,
+      "agency_mae_s": 93.99,
+      "simple_mae_s": 122.19,
+      "within_60s_pct": 57.1,
+      "agency_within_60s_pct": 54.3,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    },
+    {
+      "service_date": "2026-10-18",
+      "model_version": "20260928-113412-lightgbm-with-agency",
+      "n": 398378,
+      "mae_s": 82.49,
+      "agency_mae_s": 90.76,
+      "simple_mae_s": 117.99,
+      "within_60s_pct": 57.7,
+      "agency_within_60s_pct": 54.7,
+      "scored_pct": 99.6,
+      "age_p95_s": 88,
+      "max_drift": 0.09
+    }
+  ],
+  "drift": {
+    "route_recent_delay_s": 0.31,
+    "trip_last_delay_s": 0.12,
+    "prev_vehicle_delay_s": 0.09,
+    "hist_delay_s": 0.05,
+    "agency_delay_s": 0.04,
+    "route_recent_n": 0.02,
+    "horizon_s": 0.0
+  },
+  "drift_limit": 0.25
+}

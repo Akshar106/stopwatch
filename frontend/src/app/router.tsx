@@ -29,6 +29,7 @@ export const routes: RouteObject[] = [
           { path: "commutes", lazy: page(() => import("../features/commutes/CommutesPage")) },
           { path: "account", lazy: page(() => import("../features/account/AccountPage")) },
           { path: "health", lazy: page(() => import("../features/health/HealthPage")) },
+          { path: "forecast", lazy: page(() => import("../features/forecast/ForecastPage")) },
           { path: "ask", lazy: page(() => import("../features/ask/AskPage")) },
           {
             path: "about/methodology",

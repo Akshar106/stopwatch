@@ -1,0 +1,11 @@
+# Accepted findings. Each one says why it cannot be reached here, and expires so it gets looked at again.
+
+[[IgnoredVulns]]
+id = "GHSA-fhjh-xqqj-cjf5" # CVE-2026-92786, no fixed release yet
+ignoreUntil = 2027-04-01
+reason = "LightGBM: a malicious model file can write out of bounds during SHAP prediction. We only load models written by our own training role and never compute SHAP values."
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9" # CVE-2026-137940, no fixed release yet
+ignoreUntil = 2027-04-01
+reason = "Pillow: ImageMath crash on a crafted TIFF. Installed only with MLflow for training; no images are ever processed."

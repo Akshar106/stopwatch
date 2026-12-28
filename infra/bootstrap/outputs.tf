@@ -32,3 +32,13 @@ output "permissions_boundary_arns" {
   description = "Boundary policies attached to every role the env roots create."
   value       = module.github_oidc.permissions_boundary_arns
 }
+
+output "train_role_arns" {
+  description = "Store each as the AWS_TRAIN_ROLE_ARN variable of GitHub environment <env>-train."
+  value       = module.github_oidc.train_role_arns
+}
+
+output "forecast_repository_urls" {
+  description = "ECR repositories for the delay-forecast scoring image."
+  value       = module.github_oidc.forecast_repository_urls
+}

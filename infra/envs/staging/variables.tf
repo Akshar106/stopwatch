@@ -75,6 +75,18 @@ variable "demo_enabled" {
   default     = true
 }
 
+variable "forecast_enabled" {
+  description = "Run the delay-forecast schedules (scoring every minute, grading every night)."
+  type        = bool
+  default     = false
+}
+
+variable "forecast_image_uri" {
+  description = "Scoring image by digest, pushed by CI before apply. Empty = the forecast-score function is not created."
+  type        = string
+  default     = ""
+}
+
 variable "ask_monthly_cap_usd" {
   description = "Global monthly LLM spend cap for Ask (docs/06 §6)."
   type        = number

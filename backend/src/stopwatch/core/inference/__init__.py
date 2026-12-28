@@ -1,4 +1,5 @@
 from .diff import confidence_for, infer_events, update_stopped_index
+from .horizons import HORIZONS_S, HorizonPrediction, horizon_predictions
 from .model import (
     Confidence,
     EventKind,
@@ -13,8 +14,10 @@ from .model import (
 )
 
 __all__ = [
+    "HORIZONS_S",
     "Confidence",
     "EventKind",
+    "HorizonPrediction",
     "Method",
     "ObservedEvent",
     "Snapshot",
@@ -24,6 +27,7 @@ __all__ = [
     "TripStatus",
     "VehicleStop",
     "confidence_for",
+    "horizon_predictions",
     "infer_events",
     "update_stopped_index",
 ]

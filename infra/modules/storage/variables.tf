@@ -21,16 +21,18 @@ variable "site_distribution_arn" {
 }
 
 variable "lake_retention_days" {
-  description = "Expiry (days) for short-lived lake prefixes. Long-lived prefixes (schedule/, curated/, reports/, config/, state/) never expire."
+  description = "Expiry (days) for short-lived lake prefixes. Long-lived prefixes (schedule/, curated/, features/, models/, reports/, config/, state/) never expire."
   type = object({
-    events  = number
-    raw     = number
-    backups = number
+    events      = number
+    predictions = number
+    raw         = number
+    backups     = number
   })
   default = {
-    events  = 14
-    raw     = 7
-    backups = 30
+    events      = 14
+    predictions = 14
+    raw         = 7
+    backups     = 30
   }
 }
 

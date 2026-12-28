@@ -42,3 +42,8 @@ evals/ask/results/
 
 # Local Claude Code config (launch.json, worktrees)
 .claude/
+
+# MLflow (delay model training)
+mlflow.db
+mlruns/
+mlartifacts/

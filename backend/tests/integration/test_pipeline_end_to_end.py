@@ -13,12 +13,17 @@ import duckdb
 import pytest
 
 from stopwatch.catalog.schedule import ScheduleCatalog
+from stopwatch.core.inference import HORIZONS_S
 from stopwatch.core.metrics import MIN_SAMPLES, histogram, percentile
+from stopwatch.forecast.features import build_day
+from stopwatch.forecast.predictions import compact_predictions, curated_predictions_key
 from stopwatch.ingest.replay import replay_into_lake
+from stopwatch.jobs import daily_rollup
 from stopwatch.platform.agencies import get_agency
 from stopwatch.platform.blobstore import BlobStore
+from stopwatch.platform.config import reset_settings_cache
 from stopwatch.rollups import publish as pub
-from stopwatch.rollups.compact import arrivals_key, compact_day, trips_key
+from stopwatch.rollups.compact import EventsExpiredError, arrivals_key, compact_day, trips_key
 from stopwatch.rollups.compute import compute_agency
 from stopwatch.rollups.quality import evaluate
 from tests.pipeline_helpers import SAMPLE_DATE, SAMPLE_RT, make_lake
@@ -195,3 +200,69 @@ def test_rollback_and_retention(pipeline: dict) -> None:
     pub.rollback(site, "B2")
     assert pub.prune(site, keep=1, protect="B2") == ["B1"]
     assert pub.list_builds(site) == ["B2"]
+
+
+def test_recorded_agency_predictions_become_training_rows(pipeline: dict, tmp_path: Path) -> None:
+    lake, catalog = pipeline["lake"], pipeline["catalog"]
+    assert sum(t.predictions_logged for t in pipeline["ticks"]) > 100
+    res = compact_predictions(MBTA, lake, catalog, D, tmp_path / "p")
+    assert res.written and res.rows > 100
+    path = lake.local_path(curated_predictions_key("mbta", D))
+    con = duckdb.connect()
+    by_horizon = dict(con.execute(f"SELECT horizon_s, count(*) FROM '{path}' GROUP BY 1").fetchall())
+    assert set(by_horizon) == set(HORIZONS_S)
+    worst = con.execute(f"SELECT max(horizon_s - (predicted_arrival - predicted_at)) FROM '{path}'").fetchone()
+    assert worst[0] < 120
+    assert compact_predictions(MBTA, lake, catalog, D, tmp_path / "again").rows == res.rows
+
+    # Eleven minutes of recording: only ten-minute forecasts can already have an outcome.
+    build = build_day(MBTA, lake, catalog, D, "logged", tmp_path / "f")
+    rows = con.execute(f"SELECT horizon_s, label_remaining_s, agency_delay_s FROM '{build.path}'").fetchall()
+    assert rows and {r[0] for r in rows} == {600}
+    assert all(r[1] > 0 and r[2] is not None for r in rows)
+
+
+def test_expired_prediction_log_never_overwrites_a_curated_day(pipeline: dict, tmp_path: Path) -> None:
+    lake, catalog = pipeline["lake"], pipeline["catalog"]
+    compact_predictions(MBTA, lake, catalog, D, tmp_path / "p")
+    before = lake.get(curated_predictions_key("mbta", D)).etag
+    for key in lake.list("predictions/"):
+        lake.delete(key)
+    res = compact_predictions(MBTA, lake, catalog, D, tmp_path / "late")
+    assert not res.written and lake.get(curated_predictions_key("mbta", D)).etag == before
+
+
+def test_daily_job_publishes_even_if_prediction_compaction_breaks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lake, site = make_lake(tmp_path)
+    replay_into_lake(SAMPLE_RT, MBTA, lake, site)
+    monkeypatch.setenv("LAKE_URL", lake.url)
+    monkeypatch.setenv("SITE_URL", site.url)
+    monkeypatch.setattr(daily_rollup, "database_configured", lambda: False)
+    reset_settings_cache()
+    try:
+        summary = daily_rollup.run(D, force=True)
+        assert summary["published"] and summary["agencies"]["mbta"]["predictions"] > 100
+
+        def broken(*args: object) -> None:
+            raise MemoryError
+
+        monkeypatch.setattr(daily_rollup, "compact_predictions", broken)
+        summary = daily_rollup.run(D, force=True)
+        assert summary["published"] and "predictions" not in summary["agencies"]["mbta"]
+    finally:
+        reset_settings_cache()
+
+
+def test_rerunning_a_day_after_its_events_expired_keeps_the_saved_arrivals(tmp_path: Path) -> None:
+    lake, site = make_lake(tmp_path)
+    replay_into_lake(SAMPLE_RT, MBTA, lake, site)
+    catalog = ScheduleCatalog(lake, "mbta")
+    compact_day(MBTA, lake, catalog, D, tmp_path / "w")
+    before = lake.get(arrivals_key("mbta", D)).etag
+    for key in lake.list("events/"):
+        lake.delete(key)
+    with pytest.raises(EventsExpiredError):
+        compact_day(MBTA, lake, catalog, D, tmp_path / "again")
+    assert lake.get(arrivals_key("mbta", D)).etag == before

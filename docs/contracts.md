@@ -11,10 +11,12 @@ same PR as the code that changes the interface.**
 | `api` | `stopwatch.api.lambda_handler.handler` | `dist/api.zip` | 512 MB / 15 s | reserved 10 | API Gateway HTTP API (`/api/{proxy+}`) |
 | `ingest-tick` | `stopwatch.jobs.ingest_tick.handler` | `dist/jobs.zip` | 512 MB / 50 s | reserved 1 | Scheduler `rate(1 minute)` |
 | `schedule-import` | `stopwatch.jobs.schedule_import.handler` | `dist/jobs.zip` | 1536 MB / 300 s, /tmp 2048 MB | reserved 1 | Scheduler `cron(30 3 * * ? *)` America/New_York |
-| `daily-rollup` | `stopwatch.jobs.daily_rollup.handler` | `dist/jobs.zip` | 2048 MB / 600 s, /tmp 4096 MB | reserved 1 | Scheduler `cron(15 4 * * ? *)` America/New_York |
+| `daily-rollup` | `stopwatch.jobs.daily_rollup.handler` | `dist/jobs.zip` | 3008 MB / 600 s, /tmp 4096 MB | reserved 1 | Scheduler `cron(15 4 * * ? *)` America/New_York |
 | `maintenance` | `stopwatch.jobs.maintenance.handler` | `dist/jobs.zip` | 256 MB / 120 s | reserved 1 | Scheduler `cron(0 5 * * ? *)` America/New_York |
 | `notify` | `stopwatch.jobs.notify.handler` | `dist/jobs.zip` | 256 MB / 30 s | reserved 2 | Async invoke from `ingest-tick`; 2 retries; on-failure → SQS DLQ |
 | `lamp-validate` | `stopwatch.jobs.lamp_validate.handler` | `dist/jobs.zip` | 1024 MB / 300 s | reserved 1 | Scheduler `cron(0 6 ? * MON *)` America/New_York |
+| `forecast-nightly` | `stopwatch.jobs.forecast_nightly.handler` | `dist/jobs.zip` | 2048 MB / 600 s, /tmp 2048 MB | reserved 1 | Scheduler `cron(45 4 * * ? *)` America/New_York; off unless `forecast_enabled` |
+| `forecast-score` | `stopwatch.jobs.forecast_score.handler` | container image, x86_64 (`backend/forecast.Dockerfile`) | 1536 MB / 55 s, /tmp 2048 MB | reserved 1 | Scheduler `rate(1 minute)`; created only when an image is given |
 
 **Packages.**
 
@@ -47,12 +49,14 @@ Both are built for `aarch64-manylinux_2_28` (psycopg-binary ships no manylinux20
 | Function | S3 | Other |
 |---|---|---|
 | `api` | lake: `PutObject` `config/alert_rules/*`; site: `GetObject` `data/v1/*` (Ask reads published data) | SSM read |
-| `ingest-tick` | lake: `Get/PutObject` `state/*`, `events/*`, `raw/*`; `GetObject` `config/alert_rules/*`; site: `PutObject` `data/v1/health/*` | `lambda:InvokeFunction` on `notify` |
+| `ingest-tick` | lake: `Get/PutObject` `state/*`, `events/*`, `raw/*`; `PutObject` `predictions/*`; `GetObject` `config/alert_rules/*`; site: `PutObject` `data/v1/health/*` | `lambda:InvokeFunction` on `notify` |
 | `schedule-import` | lake: `Get/PutObject` + `ListBucket` on `schedule/*` | SSM read |
-| `daily-rollup` | lake: `Get` `events/*`, `schedule/*`, `curated/*`; `Put` `curated/*`, `reports/*`; `ListBucket`; site: `Get/Put` `data/v1/*`, `ListBucket` | SSM read |
+| `daily-rollup` | lake: `Get` `events/*`, `predictions/*`, `schedule/*`, `curated/*`, `reports/quality/*`; `Put` `curated/*`, `reports/*`; `ListBucket`; site: `Get/Put` `data/v1/*`, `ListBucket` | SSM read |
 | `maintenance` | lake: `PutObject` `config/alert_rules/*`; `ListBucket` `backups/*` | SSM read |
 | `notify` | — | SSM read |
 | `lamp-validate` | lake: `Get` `curated/*`, `Put` `reports/lamp/*`; site: `Put` `data/v1/validation/*` | SSM read |
+| `forecast-nightly` | lake: `Get` `curated/*`, `forecasts/*`, `models/*`, `reports/forecast/*`; `Put` `curated/forecasts/*`, `reports/forecast/*`, `features/delay/v1/history/*`; `ListBucket`; site: `Put` `data/v1/forecast/*` | — |
+| `forecast-score` | lake: `Get` `events/*`, `predictions/*`, `schedule/*`, `models/*`, `features/delay/v1/history/*`; `Get/Put` `state/forecast/*`; `Put` `forecasts/*`; `ListBucket` | — |
 
 ## 2. Blob key layout
 
@@ -61,12 +65,24 @@ Both are built for `aarch64-manylinux_2_28` (psycopg-binary ships no manylinux20
 ```text
 state/{agency}/latest.json.gz                                   ingest state (CAS via If-Match)
 events/agency={agency}/dt={YYYY-MM-DD UTC}/{HHMM}.jsonl.gz      minute event batches (14-day lifecycle)
+predictions/agency={agency}/dt={YYYY-MM-DD UTC}/{feed_ts}.jsonl.gz   agency predictions at 10/20/30 min ahead (14-day lifecycle)
 raw/agency={agency}/dt={YYYY-MM-DD}/{HH}-{tu|vp}.pb             hourly raw samples (7-day lifecycle)
 raw/agency={agency}/errors/{timestamp}-{tu|vp}.pb               payloads that failed to parse
 schedule/agency={agency}/current.json                           {"version": ..., "versions": [...]}
 schedule/agency={agency}/version={v}/{table}.parquet            routes, stops, trips, stop_times, calendar, calendar_dates
 schedule/agency={agency}/version={v}/meta.json                  feed_info, etag, last_modified, start/end dates
 curated/arrivals/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet
+curated/predictions/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet      one row per trip, stop and horizon
+features/delay/v1/source={logged|backfill}/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet
+reports/features/source={logged|backfill}/agency={agency}/service_date={YYYY-MM-DD}.json
+features/delay/v1/history/agency={agency}/service_date={YYYY-MM-DD}/{stop|route}.parquet   usual delay, for live scoring that day
+state/forecast/{agency}.json.gz                                 live scoring state (CAS via If-Match)
+forecasts/agency={agency}/dt={YYYY-MM-DD UTC}/{feed_ts}.jsonl.gz    live forecasts with their inputs (14-day lifecycle)
+curated/forecasts/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet
+reports/forecast/agency={agency}/service_date={YYYY-MM-DD}.json live error, drift and timing for one day
+models/delay/versions/{version}/{card.json|weights|report.json} immutable
+models/delay/current.json                                       the live version (CAS); previous version for rollback
+models/delay/mlflow/mlflow.db                                   experiment history, written by the training workflow
 reports/quality/agency={agency}/service_date={YYYY-MM-DD}.json
 reports/lamp/agency={agency}/week={YYYY-MM-DD}.json
 config/alert_rules/{agency}.json                                active alert rules snapshot (§5)
@@ -84,6 +100,7 @@ data/v1/builds/{build_id}/{agency}/routes.json                  immutable
 data/v1/builds/{build_id}/{agency}/routes/{route_id}.json       immutable; route_id URL-encoded in the key
 data/v1/builds/{build_id}/{agency}/coverage.json                immutable
 data/v1/validation/{agency}.json                                max-age=3600 (LAMP accuracy report)
+data/v1/forecast/{agency}.json                                  max-age=300 (delay model results; absent until a model is live)
 ```
 
 Locally the API serves the site store's `data/` directory at `/data`, and Vite proxies `/api` and `/data` to `VITE_PROXY_TARGET` (default `http://localhost:8000`).

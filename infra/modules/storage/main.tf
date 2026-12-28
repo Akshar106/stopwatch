@@ -84,6 +84,28 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
   }
 
   rule {
+    id     = "expire-predictions"
+    status = "Enabled"
+    filter {
+      prefix = "predictions/"
+    }
+    expiration {
+      days = var.lake_retention_days.predictions
+    }
+  }
+
+  rule {
+    id     = "expire-forecasts"
+    status = "Enabled"
+    filter {
+      prefix = "forecasts/"
+    }
+    expiration {
+      days = var.lake_retention_days.predictions
+    }
+  }
+
+  rule {
     id     = "expire-raw"
     status = "Enabled"
     filter {

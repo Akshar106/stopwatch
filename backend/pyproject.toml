@@ -27,6 +27,8 @@ jobs = ["duckdb>=1.1"]
 alerts = ["pywebpush>=2.0"]
 # "Ask Stopwatch" LLM feature.
 ask = ["groq>=0.30"]
+# Delay model scoring (forecast container image; see forecast.Dockerfile).
+forecast = ["duckdb>=1.1", "lightgbm>=4.5", "numpy>=2.1"]
 
 [dependency-groups]
 dev = [
@@ -43,6 +45,9 @@ dev = [
     "types-protobuf>=5.28",
     "uvicorn[standard]>=0.32",
 ]
+
+# Model training only (large): uv sync --all-extras --group train
+train = ["mlflow>=3.1", "torch>=2.6"]
 
 [build-system]
 requires = ["hatchling>=1.25"]
@@ -90,6 +95,7 @@ ignore = [
 # DuckDB SQL is composed from internal file paths, dates and constants (never user input); values that
 # come from requests always go through SQLAlchemy bound parameters (enforced by Semgrep in CI).
 "src/stopwatch/rollups/**" = ["S608"]
+"src/stopwatch/forecast/**" = ["S608"]
 "src/stopwatch/catalog/gtfs_import.py" = ["S608"]
 "src/stopwatch/alerts/evaluate.py" = ["S608"]
 "src/stopwatch/jobs/lamp_validate.py" = ["S608"]

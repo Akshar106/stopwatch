@@ -6,7 +6,7 @@ LOCAL_ENV := STOPWATCH_ENV=local LAKE_URL="file://$(ROOT)/.localdata/lake" SITE_
   DATABASE_URL=postgresql://stopwatch_app:app-local-only@localhost:5433/stopwatch \
   DATABASE_OWNER_URL=postgresql://stopwatch_owner:owner-local-only@localhost:5433/stopwatch
 
-.PHONY: dev demo stop db install verify-db lint fmt typecheck test test-unit test-integration migrate seed ingest-once rollup replay record-fixtures
+.PHONY: dev demo stop db install verify-db lint fmt typecheck test test-unit test-integration migrate seed ingest-once rollup features train model-rollback mlflow replay record-fixtures
 
 dev: ## Start the full local stack (db, migrations, api, worker, web) at http://localhost:5173
 	docker compose up --build
@@ -61,6 +61,20 @@ ingest-once: ## Run one ingest tick against the live feed (host)
 
 rollup: ## Run the daily rollup for DATE=YYYY-MM-DD (default: yesterday)
 	cd "$(BACKEND)" && $(LOCAL_ENV) uv run python -m stopwatch.jobs.daily_rollup $(if $(DATE),--date $(DATE),)
+
+LAKE_ENV = $(if $(LAKE_URL),LAKE_URL="$(LAKE_URL)",$(LOCAL_ENV))
+
+features: ## Build delay-model training rows: make features FROM=2026-10-20 TO=2026-12-22 SOURCE=backfill
+	cd "$(BACKEND)" && $(LAKE_ENV) uv run python -m stopwatch.jobs.build_features --from $(FROM) $(if $(TO),--to $(TO),) --source $(or $(SOURCE),backfill) --skip-existing
+
+train: ## Train and compare delay models: make train [SOURCE=backfill] [PROMOTE=1] [LAKE_URL=s3://...]
+	cd "$(BACKEND)" && uv sync --all-extras --group train --quiet && $(LAKE_ENV) uv run python -m stopwatch.jobs.train_delay --source $(or $(SOURCE),auto) $(if $(PROMOTE),--promote,)
+
+model-rollback: ## Make the previous delay model live again: make model-rollback LAKE_URL=s3://...
+	cd "$(BACKEND)" && $(LAKE_ENV) uv run python -m stopwatch.jobs.train_delay --rollback
+
+mlflow: ## Browse training runs at http://localhost:5000 (LAKE_URL=s3://... downloads the shared history first)
+	cd "$(BACKEND)" && $(if $(filter s3://%,$(LAKE_URL)),aws s3 cp "$(LAKE_URL)/models/delay/mlflow/mlflow.db" mlflow.db &&,) uv run mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5000
 
 replay: ## Replay recorded snapshots: make replay DIR=backend/tests/fixtures/rt_snapshots/sample
 	cd "$(BACKEND)" && uv run python -m stopwatch.ingest.replay $(DIR)

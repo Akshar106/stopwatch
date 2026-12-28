@@ -49,7 +49,7 @@ All numbers are from **one evening of live data (2026-10-18)** on a laptop. Trea
 | Daily rollup for a partial day (26k arrivals → 165 route files) | ~3 s |
 | Initial JS (gzip) | 124.6 KB (budget 200 KB) |
 | Tests | 300 backend (unit, property-based, golden replay, integration, API authorization matrix), 86 frontend unit, 24 Playwright E2E + axe |
-| Estimated AWS cost when deployed | ≈ $0.55/month ([cost model](docs/04-architecture.md#101-cost-estimate-prod-steady-state-after-any-credits)) |
+| Estimated AWS cost when deployed | ≈ $0.77/month ([cost model](docs/04-architecture.md#101-cost-estimate-prod-steady-state-after-any-credits)) |
 
 ¹ LAMP is computed by the MBTA from the same real-time feeds. Agreement shows that polling once a minute and inferring arrivals from disappearing predictions loses essentially nothing compared with the agency's own processing. It does **not** independently prove the feed is accurate.
 
@@ -75,6 +75,18 @@ flowchart LR
 - **Trustworthy publishing:** a data-quality gate runs before each atomic manifest swap, and rollback is one command.
 
 Design docs: [architecture](docs/04-architecture.md) · [security & reliability](docs/05-security-reliability.md) · [testing & operations](docs/06-quality-operations.md) · [interface contracts](docs/contracts.md) · [ADRs](docs/adr/README.md)
+
+## Delay forecasts
+
+A model predicts how late each bus and train will be 10, 20 and 30 minutes ahead, and is graded every night against what happened and against the MBTA's own prediction from the same moment.
+
+- **Pipeline:** point-in-time features with leakage checks, split by service day.
+- **Models:** LightGBM and a small PyTorch network against three simple baselines, tracked in MLflow.
+- **Serving:** a container on AWS Lambda scores every new minute of data; live and training features are tested to be identical.
+- **Monitoring:** live error, input drift and timing on a public page (`/forecast`).
+- **Retraining:** weekly in GitHub Actions; a new model goes live only if it is clearly better, and rollback is one command.
+
+**Status:** built and tested on a simulated network, off by default. There are no results on real MBTA data yet. Details: [delay model](docs/ml/delay-model.md) · [running it](docs/ml/operations.md)
 
 ## Run it locally
 

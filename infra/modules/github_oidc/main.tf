@@ -11,6 +11,8 @@
 #   stopwatch-backup-<env>    (backup environments only) nightly pg_dump: read one SSM parameter,
 #                             write one S3 prefix. Trusted for GitHub environment <env>-backup, which
 #                             has no approval gate so the scheduled job can run unattended.
+#   stopwatch-train-<env>     weekly model training: read observations, write features and models.
+#                             Trusted for GitHub environment <env>-train (no approval gate either).
 #
 # Why the deploy role can do this much: CI runs `terraform apply`, which creates and deletes the
 # env's buckets, functions, roles, schedules, API, CloudFront distribution, alarms and budgets.
@@ -74,7 +76,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 data "aws_iam_policy_document" "trust" {
-  for_each = toset(concat(var.environments, [for e in var.backup_environments : "${e}-backup"]))
+  for_each = toset(concat(var.environments, [for e in var.backup_environments : "${e}-backup"], [for e in var.environments : "${e}-train"]))
 
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -345,6 +347,7 @@ locals {
     { for env in var.environments : "${env}/state" => { env = env, kind = "state", json = data.aws_iam_policy_document.deploy_state[env].json } },
     { for env in var.environments : "${env}/code" => { env = env, kind = "code", json = data.aws_iam_policy_document.deploy_code[env].json } },
     { for env in var.environments : "${env}/infra" => { env = env, kind = "infra", json = data.aws_iam_policy_document.deploy_infra[env].json } },
+    { for env in var.environments : "${env}/images" => { env = env, kind = "images", json = data.aws_iam_policy_document.deploy_images[env].json } },
   )
 }
 
@@ -395,4 +398,120 @@ resource "aws_iam_role_policy" "backup" {
   name   = "nightly-pg-dump"
   role   = aws_iam_role.backup[each.key].id
   policy = data.aws_iam_policy_document.backup[each.key].json
+}
+
+# --- Scoring image repository ----------------------------------------------------------------------
+# Lives here because the image must exist before `terraform apply` can create the function that runs it.
+
+resource "aws_ecr_repository" "forecast" {
+  #checkov:skip=CKV_AWS_136:Encrypted at rest with AES-256; a customer-managed KMS key costs $1/month.
+  for_each = local.envs
+
+  name                 = "stopwatch-${each.key}-forecast"
+  image_tag_mutability = "IMMUTABLE"
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
+resource "aws_ecr_lifecycle_policy" "forecast" {
+  for_each = local.envs
+
+  repository = aws_ecr_repository.forecast[each.key].name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "Keep the last 5 images (rollback targets); storage is billed per GB"
+      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 5 }
+      action       = { type = "expire" }
+    }]
+  })
+}
+
+data "aws_iam_policy_document" "ecr_lambda_pull" {
+  for_each = local.envs
+
+  statement {
+    sid     = "LambdaPull"
+    actions = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
+    principals {
+      type        = "Service"
+      identifiers = ["lambda.amazonaws.com"]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = [local.arn[each.key].functions]
+    }
+  }
+}
+
+resource "aws_ecr_repository_policy" "forecast" {
+  for_each = local.envs
+
+  repository = aws_ecr_repository.forecast[each.key].name
+  policy     = data.aws_iam_policy_document.ecr_lambda_pull[each.key].json
+}
+
+data "aws_iam_policy_document" "deploy_images" {
+  #checkov:skip=CKV_AWS_356:ecr:GetAuthorizationToken does not support resource-level permissions.
+  for_each = local.envs
+
+  statement {
+    sid       = "EcrLogin"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+  statement {
+    sid = "PushForecastImage"
+    actions = [
+      "ecr:BatchCheckLayerAvailability", "ecr:InitiateLayerUpload", "ecr:UploadLayerPart", "ecr:CompleteLayerUpload",
+      "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:DescribeImages",
+      "ecr:DescribeRepositories", "ecr:GetRepositoryPolicy",
+    ]
+    resources = [aws_ecr_repository.forecast[each.key].arn]
+  }
+}
+
+# --- Training role ---------------------------------------------------------------------------------
+
+resource "aws_iam_role" "train" {
+  for_each = local.envs
+
+  name                 = "stopwatch-train-${each.key}"
+  description          = "GitHub Actions weekly delay-model training for ${each.key} (environment ${each.key}-train)"
+  assume_role_policy   = data.aws_iam_policy_document.trust["${each.key}-train"].json
+  max_session_duration = 7200
+}
+
+data "aws_iam_policy_document" "train" {
+  for_each = local.envs
+
+  statement {
+    sid       = "ListLake"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:${local.partition}:s3:::stopwatch-${each.key}-lake*"]
+  }
+  statement {
+    sid     = "ReadObservations"
+    actions = ["s3:GetObject"]
+    resources = [
+      for p in ["curated", "schedule", "features", "models"] : "arn:${local.partition}:s3:::stopwatch-${each.key}-lake*/${p}/*"
+    ]
+  }
+  statement {
+    sid     = "WriteFeaturesAndModels"
+    actions = ["s3:PutObject"]
+    resources = [
+      for p in ["features", "models", "reports/features"] : "arn:${local.partition}:s3:::stopwatch-${each.key}-lake*/${p}/*"
+    ]
+  }
+}
+
+resource "aws_iam_role_policy" "train" {
+  for_each = local.envs
+
+  name   = "delay-model-training"
+  role   = aws_iam_role.train[each.key].id
+  policy = data.aws_iam_policy_document.train[each.key].json
 }

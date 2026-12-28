@@ -16,7 +16,16 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from stopwatch.core.inference import Confidence, EventKind, ObservedEvent, Snapshot, infer_events, update_stopped_index
+from stopwatch.core.inference import (
+    Confidence,
+    EventKind,
+    HorizonPrediction,
+    ObservedEvent,
+    Snapshot,
+    horizon_predictions,
+    infer_events,
+    update_stopped_index,
+)
 from stopwatch.platform.agencies import AgencyConfig
 from stopwatch.platform.blobstore import BlobStore
 from stopwatch.platform.http import FetchError
@@ -41,6 +50,11 @@ def events_key(agency_id: str, feed_ts: int) -> str:
     return f"events/agency={agency_id}/dt={day}/{feed_ts}.jsonl.gz"
 
 
+def predictions_key(agency_id: str, feed_ts: int) -> str:
+    day = datetime.fromtimestamp(feed_ts, UTC).strftime("%Y-%m-%d")
+    return f"predictions/agency={agency_id}/dt={day}/{feed_ts}.jsonl.gz"
+
+
 def health_key(agency_id: str) -> str:
     return f"data/v1/health/{agency_id}.json"
 
@@ -58,6 +72,11 @@ def encode_events(events: list[ObservedEvent]) -> bytes:
     return gzip.compress((lines + "\n").encode(), mtime=0)
 
 
+def encode_predictions(rows: list[HorizonPrediction]) -> bytes:
+    lines = "\n".join(json.dumps(asdict(r), separators=(",", ":"), sort_keys=True) for r in rows)
+    return gzip.compress((lines + "\n").encode(), mtime=0)
+
+
 @dataclass
 class TickResult:
     agency_id: str
@@ -68,6 +87,8 @@ class TickResult:
     low_confidence_ratio: float | None = None
     duration_ms: int = 0
     error: str | None = None
+    predictions_logged: int = 0
+    prediction_log_error: str | None = None  # never fails the tick
 
 
 @dataclass
@@ -77,6 +98,7 @@ class TickDeps:
     fetch: Fetch
     now: Callable[[], int] = lambda: int(time.time())
     on_snapshot: SnapshotHook | None = None  # e.g. alert evaluation
+    log_predictions: bool = True
 
 
 def _persist(deps: TickDeps, agency: AgencyConfig, st: IngestState, etag: str | None) -> None:
@@ -108,6 +130,25 @@ def _maybe_sample_raw(
     st.last_raw_sample_hour = hour
 
 
+def _log_predictions(
+    deps: TickDeps, agency: AgencyConfig, prev: Snapshot | None, cur: Snapshot, result: TickResult
+) -> None:
+    """Save the agency's predictions at each horizon (training data for the delay model).
+
+    Called after the state write and never raises: losing a minute of predictions is acceptable, losing a
+    minute of arrivals because of them is not.
+    """
+    try:
+        rows = horizon_predictions(prev, cur)
+        if rows:
+            deps.lake.put(
+                predictions_key(agency.id, cur.feed_ts), encode_predictions(rows), content_type="application/gzip"
+            )
+        result.predictions_logged = len(rows)
+    except Exception as exc:  # noqa: BLE001 - see docstring
+        result.prediction_log_error = type(exc).__name__
+
+
 def run_tick(agency: AgencyConfig, deps: TickDeps) -> TickResult:
     started = time.monotonic()
     now = deps.now()
@@ -115,6 +156,7 @@ def run_tick(agency: AgencyConfig, deps: TickDeps) -> TickResult:
     st = state_mod.loads(blob.data) if blob else IngestState()
     etag = blob.etag if blob else None
     result = TickResult(agency_id=agency.id, outcome="failed")
+    advanced: tuple[Snapshot | None, Snapshot] | None = None
 
     try:
         tu = deps.fetch(agency.trip_updates_url, agency.max_feed_bytes)
@@ -159,9 +201,12 @@ def run_tick(agency: AgencyConfig, deps: TickDeps) -> TickResult:
             st.stopped = update_stopped_index(merged, [], cur)
             _maybe_sample_raw(deps, agency, st, cur.feed_ts, tu, vp)
             result.outcome = "ok"
+            advanced = (prev, cur)
 
     st.record_tick(now, result.outcome)
     _maybe_publish_health(deps, agency, st, now)
     _persist(deps, agency, st, etag)  # raises PreconditionFailedError on a concurrent writer
+    if advanced is not None and deps.log_predictions:
+        _log_predictions(deps, agency, *advanced, result)
     result.duration_ms = int((time.monotonic() - started) * 1000)
     return result

@@ -19,6 +19,8 @@ def _b64(data: bytes) -> str:
 
 
 def generate() -> tuple[str, str]:
+    # Web Push only accepts P-256 keys (RFC 8292), so a larger curve would break notifications.
+    # nosemgrep: python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size
     key = ec.generate_private_key(ec.SECP256R1())
     private_raw = key.private_numbers().private_value.to_bytes(32, "big")
     public_raw = key.public_key().public_bytes(
