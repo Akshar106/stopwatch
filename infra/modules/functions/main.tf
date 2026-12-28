@@ -19,6 +19,7 @@ locals {
   partition     = data.aws_partition.current.partition
   region        = data.aws_region.current.region
   create_dlq    = try(var.async_invoke.on_failure_dlq, false)
+  is_image      = var.image_uri != null
 }
 
 # --- Logs ------------------------------------------------------------------------------------------
@@ -134,13 +135,15 @@ resource "aws_lambda_function" "this" {
   function_name = local.function_name
   description   = var.description
   role          = aws_iam_role.this.arn
-  runtime       = var.runtime
-  handler       = var.handler
+  package_type  = local.is_image ? "Image" : "Zip"
+  image_uri     = var.image_uri
+  runtime       = local.is_image ? null : var.runtime
+  handler       = local.is_image ? null : var.handler
   architectures = [var.architecture]
 
-  s3_bucket        = var.package_s3_bucket
-  s3_key           = var.package_s3_key
-  source_code_hash = var.source_code_hash
+  s3_bucket        = local.is_image ? null : var.package_s3_bucket
+  s3_key           = local.is_image ? null : var.package_s3_key
+  source_code_hash = local.is_image ? null : var.source_code_hash
   publish          = true
 
   memory_size                    = var.memory_mb

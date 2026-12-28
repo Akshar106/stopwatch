@@ -229,7 +229,48 @@ locals {
         { sid = "SitePublishValidation", actions = ["s3:PutObject"], resources = ["${local.site}/data/v1/validation/*"] },
       ]
     }
+
+    forecast-nightly = {
+      description = "Daily 04:45 ET: grade yesterday's forecasts, build today's history table"
+      handler     = "stopwatch.jobs.forecast_nightly.handler"
+      package     = "jobs"
+      memory      = 2048
+      timeout     = 600
+      tmp         = 2048
+      concurrency = 1
+      ssm         = false
+      async       = { maximum_retry_attempts = 2, maximum_event_age_in_seconds = 3600 }
+      env         = {}
+      statements = [
+        { sid = "LakeRead", actions = ["s3:GetObject"], resources = ["${local.lake}/curated/*", "${local.lake}/forecasts/*", "${local.lake}/models/*", "${local.lake}/reports/forecast/*"] },
+        { sid = "LakeWrite", actions = ["s3:PutObject"], resources = ["${local.lake}/curated/forecasts/*", "${local.lake}/reports/forecast/*", "${local.lake}/features/delay/v1/history/*"] },
+        { sid = "LakeListForNotFound", actions = ["s3:ListBucket"], resources = [local.lake] },
+        { sid = "SitePublishForecast", actions = ["s3:PutObject"], resources = ["${local.site}/data/v1/forecast/*"] },
+      ]
+    }
+
+    # Container image (backend/forecast.Dockerfile). Created once an image exists; see docs/ml/operations.md.
+    forecast-score = {
+      description = "Every minute: forecast delays from the newest feed data"
+      handler     = null
+      package     = "image"
+      memory      = 1536
+      timeout     = 55
+      tmp         = 2048
+      concurrency = 1 # the live state has a single writer (CAS is the second line of defence)
+      ssm         = false
+      async       = { maximum_retry_attempts = 0, maximum_event_age_in_seconds = 60 } # the next minute catches up
+      env         = {}
+      statements = [
+        { sid = "LakeRead", actions = ["s3:GetObject"], resources = ["${local.lake}/events/*", "${local.lake}/predictions/*", "${local.lake}/schedule/*", "${local.lake}/models/*", "${local.lake}/features/delay/v1/history/*"] },
+        { sid = "LakeState", actions = ["s3:GetObject", "s3:PutObject"], resources = ["${local.lake}/state/forecast/*"] },
+        { sid = "LakeWriteForecasts", actions = ["s3:PutObject"], resources = ["${local.lake}/forecasts/*"] },
+        { sid = "LakeListForNotFound", actions = ["s3:ListBucket"], resources = [local.lake] },
+      ]
+    }
   }
+
+  deployed_functions = { for k, f in local.functions : k => f if f.package != "image" || var.forecast_image_uri != "" }
 
   # --- Schedules: docs/contracts.md §1 "Trigger" column ------------------------------------------
   schedules = {
@@ -244,6 +285,18 @@ locals {
     daily-rollup    = { expression = "cron(15 4 * * ? *)", description = "Rollup of D-1, 04:15 ET" }
     maintenance     = { expression = "cron(0 5 * * ? *)", description = "Cleanup, 05:00 ET" }
     lamp-validate   = { expression = "cron(0 6 ? * MON *)", description = "LAMP validation, Mondays 06:00 ET" }
+    forecast-nightly = {
+      expression  = "cron(45 4 * * ? *)"
+      enabled     = var.forecast_enabled
+      description = "Grade forecasts, 04:45 ET (after the rollup)"
+    }
+    forecast-score = {
+      expression      = "rate(1 minute)"
+      enabled         = var.forecast_enabled && var.ingest_enabled
+      description     = "Delay forecasts"
+      retry_attempts  = 0
+      max_event_age_s = 60
+    }
   }
 }
 
@@ -288,15 +341,17 @@ module "secrets" {
 
 module "functions" {
   source   = "../../modules/functions"
-  for_each = local.functions
+  for_each = local.deployed_functions
 
   name_prefix              = local.name_prefix
   function_key             = each.key
   description              = each.value.description
   handler                  = each.value.handler
-  package_s3_bucket        = aws_s3_object.package[each.value.package].bucket
-  package_s3_key           = aws_s3_object.package[each.value.package].key
-  source_code_hash         = local.packages[each.value.package].sha
+  image_uri                = each.value.package == "image" ? var.forecast_image_uri : null
+  architecture             = each.value.package == "image" ? "x86_64" : "arm64" # images are built on x86 CI runners
+  package_s3_bucket        = each.value.package == "image" ? null : aws_s3_object.package[each.value.package].bucket
+  package_s3_key           = each.value.package == "image" ? null : aws_s3_object.package[each.value.package].key
+  source_code_hash         = each.value.package == "image" ? null : local.packages[each.value.package].sha
   memory_mb                = each.value.memory
   timeout_s                = each.value.timeout
   ephemeral_storage_mb     = each.value.tmp
@@ -320,6 +375,7 @@ module "scheduler" {
   permissions_boundary_arn = local.permissions_boundary_arn
   schedules = {
     for k, s in local.schedules : k => merge(s, { target_arn = module.functions[k].alias_arn })
+    if contains(keys(local.deployed_functions), k)
   }
 }
 

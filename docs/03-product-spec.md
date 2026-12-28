@@ -120,7 +120,6 @@ These are written down up front because they're where a transit analysis can qui
 
 ### Won't (non-goals)
 - **Trip planning or routing.** Google Maps and the Transit app already do this well.
-- **Better arrival predictions than the agency** (ML forecasting). Stopwatch measures; it doesn't predict.
 - **Native mobile apps.** A responsive web app plus a PWA is enough.
 - **Commuter rail, ferry or paratransit** in the MVP. Different schedule semantics, low value per hour of effort.
 - **Official performance reporting.** Every page carries an "independent, unofficial estimate" note and links to the methodology.

@@ -90,6 +90,32 @@ jobs:
           uv run alembic downgrade base
           uv run alembic upgrade head
 
+  forecast:
+    name: Delay model (training tests, scoring image)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Tests with PyTorch and MLflow installed
+        working-directory: backend
+        run: |
+          uv sync --frozen --all-extras --group train
+          uv run pytest tests/forecast -q
+
+      # The Dockerfile imports the handler, so a missing library fails here.
+      - name: Build the scoring image
+        run: docker build --platform linux/amd64 -f backend/forecast.Dockerfile -t stopwatch-forecast backend
+
   frontend:
     name: Frontend (lint, types, unit, build, bundle size)
     runs-on: ubuntu-24.04
@@ -284,7 +310,8 @@ jobs:
         working-directory: backend
         run: |
           uv export --frozen --all-extras --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --no-deps --disable-pip --progress-spinner off \
+            --ignore-vuln CVE-2026-92786 # LightGBM, not reachable here: see backend/osv-scanner.toml
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

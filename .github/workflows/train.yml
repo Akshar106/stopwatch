@@ -1,0 +1,86 @@
+# Weekly delay-model training. Builds missing feature days, trains the candidates, compares the best one
+# with the live model on the most recent week, and promotes it only if it clearly wins
+# (stopwatch.forecast.evaluate.promotion_gate). The result table is on the run's summary page.
+#
+# Off until the repository variable FORECAST_ENABLED=true. GitHub environment staging-train needs:
+#   AWS_TRAIN_ROLE_ARN  bootstrap output train_role_arns["staging"]
+#   LAKE_URL            s3://<lake bucket>
+name: Train delay model
+
+on:
+  schedule:
+    - cron: "30 11 * * 1" # Mondays 06:30-07:30 ET, after the nightly jobs
+  workflow_dispatch:
+    inputs:
+      promote:
+        description: Make the new model live if it passes the check
+        type: boolean
+        default: true
+      source:
+        description: Training rows
+        type: choice
+        options: [auto, logged, backfill]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-delay-model # one writer for the shared MLflow history
+  cancel-in-progress: false
+
+jobs:
+  train:
+    name: Train and compare
+    if: vars.FORECAST_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: staging-train
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      LAKE_URL: ${{ vars.LAKE_URL }}
+      SOURCE: ${{ inputs.source || 'auto' }}
+      PROMOTE: ${{ (github.event_name == 'schedule' || inputs.promote) && '--promote' || '' }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.12.22"
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Install (locked)
+        run: uv sync --frozen --all-extras --group train
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_TRAIN_ROLE_ARN }}
+          role-session-name: gha-train-${{ github.run_id }}
+          aws-region: us-east-1
+          role-duration-seconds: 7200
+
+      # A day that fails its checks is left out and reported; the other days are still used.
+      - name: Build missing training rows
+        run: |
+          for source in logged backfill; do
+            uv run python -m stopwatch.jobs.build_features --days 60 --source "$source" --skip-existing \
+              || echo "::warning::some $source days failed their checks; see the log above"
+          done
+
+      - name: Fetch the training history
+        run: aws s3 cp "$LAKE_URL/models/delay/mlflow/mlflow.db" mlflow.db || echo "no history yet"
+
+      - name: Train, compare, promote if clearly better
+        run: uv run python -m stopwatch.jobs.train_delay --source "$SOURCE" $PROMOTE
+
+      - name: Save the training history
+        run: aws s3 cp mlflow.db "$LAKE_URL/models/delay/mlflow/mlflow.db"

@@ -76,6 +76,18 @@ flowchart LR
 
 Design docs: [architecture](docs/04-architecture.md) · [security & reliability](docs/05-security-reliability.md) · [testing & operations](docs/06-quality-operations.md) · [interface contracts](docs/contracts.md) · [ADRs](docs/adr/README.md)
 
+## Delay forecasts
+
+A model predicts how late each bus and train will be 10, 20 and 30 minutes ahead, and is graded every night against what happened and against the MBTA's own prediction from the same moment.
+
+- **Pipeline:** point-in-time features with leakage checks, split by service day.
+- **Models:** LightGBM and a small PyTorch network against three simple baselines, tracked in MLflow.
+- **Serving:** a container on AWS Lambda scores every new minute of data; live and training features are tested to be identical.
+- **Monitoring:** live error, input drift and timing on a public page (`/forecast`).
+- **Retraining:** weekly in GitHub Actions; a new model goes live only if it is clearly better, and rollback is one command.
+
+**Status:** built and tested on a simulated network, off by default. There are no results on real MBTA data yet. Details: [delay model](docs/ml/delay-model.md) · [running it](docs/ml/operations.md)
+
 ## Run it locally
 
 Requirements: Docker, [uv](https://docs.astral.sh/uv/), and Node 22+.

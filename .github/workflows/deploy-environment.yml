@@ -57,6 +57,7 @@ jobs:
       TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
       TF_VAR_owner: ${{ vars.OWNER }}
       TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_VAR_forecast_enabled: ${{ vars.FORECAST_ENABLED == 'true' }}
       HAS_NEON_KEY: ${{ secrets.NEON_API_KEY != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,6 +131,14 @@ jobs:
 
       - name: Migrate database (expand/contract; owner URL from SSM)
         run: make migrate-cloud ENV="$ENV"
+
+      # Before apply: Terraform needs the image digest to create or update the forecast-score function.
+      - name: Build and push the forecast image
+        if: vars.FORECAST_ENABLED == 'true'
+        run: |
+          set -euo pipefail
+          uri="$(make --no-print-directory forecast-image ENV="$ENV" | tail -n 1)"
+          echo "TF_VAR_forecast_image_uri=$uri" >> "$GITHUB_ENV"
 
       - name: Terraform apply (artifact hashes from the build job)
         run: make apply ENV="$ENV"

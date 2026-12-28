@@ -17,3 +17,13 @@ output "permissions_boundary_arns" {
   description = "Boundary policy per environment; env roots attach it to every role they create."
   value       = { for env, p in aws_iam_policy.boundary : env => p.arn }
 }
+
+output "train_role_arns" {
+  description = "Training role per environment. Store as AWS_TRAIN_ROLE_ARN in GitHub environment <env>-train."
+  value       = { for env, r in aws_iam_role.train : env => r.arn }
+}
+
+output "forecast_repository_urls" {
+  description = "ECR repository for the scoring image, per environment."
+  value       = { for env, r in aws_ecr_repository.forecast : env => r.repository_url }
+}

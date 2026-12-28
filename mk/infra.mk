@@ -17,7 +17,7 @@ AWS_REGION     ?= us-east-1
 TF_STATE_BUCKET ?=
 KEEP_VERSIONS  ?= 5
 ALIAS          := live
-FUNCTIONS      := api ingest-tick schedule-import daily-rollup maintenance notify lamp-validate
+FUNCTIONS      := api ingest-tick schedule-import daily-rollup maintenance notify lamp-validate forecast-nightly
 
 # Recursive (=) so they pick up ENV from the command line and only run git when actually used.
 VERSION        ?= $(or $(GITHUB_SHA),$(shell git -C "$(ROOT)" rev-parse HEAD 2>/dev/null),dev)
@@ -31,7 +31,7 @@ TF_PKG_VARS     = -var "app_version=$(VERSION)" \
                   -var "api_package_sha256=$$(cat "$(DIST)/api.zip.base64sha256")" \
                   -var "jobs_package_sha256=$$(cat "$(DIST)/jobs.zip.base64sha256")"
 
-.PHONY: package bootstrap plan apply up down deploy-code deploy-functions deploy-site rollback rollback-site \
+.PHONY: package bootstrap plan apply up down deploy-code deploy-functions deploy-forecast forecast-image deploy-site rollback rollback-site \
         publish-rollback migrate-cloud smoke outputs tf-check require-env guard-destroy tf-init ensure-package
 
 # --- Build ---------------------------------------------------------------------------------------
@@ -97,7 +97,7 @@ tf-check: ## terraform fmt -check + validate for every root (offline; no AWS nee
 # delete and never touch data/ (published by the rollup), and index.html goes last so it never
 # references assets that are not there yet.
 
-deploy-code: require-env tf-init deploy-functions deploy-site ## Release code to ENV: publish versions, move aliases, upload SPA, invalidate /index.html
+deploy-code: require-env tf-init deploy-functions deploy-forecast deploy-site ## Release code to ENV: publish versions, move aliases, upload SPA, invalidate /index.html
 
 deploy-functions: require-env tf-init ensure-package
 	@set -euo pipefail; \
@@ -133,6 +133,30 @@ deploy-functions: require-env tf-init ensure-package
 	  done; \
 	done; \
 	echo "==> previous aliases saved to $(SNAPSHOT_FILE) (make rollback FN=all ENV=$(ENV) SNAPSHOT=...)"
+
+# The scoring service is a container: terraform apply already published a version for a new image, so
+# releasing it only moves the alias. Skipped until the function exists.
+deploy-forecast: require-env
+	@set -euo pipefail; \
+	name="stopwatch-$(ENV)-forecast-score"; \
+	if ! $(AWS) lambda get-function --function-name "$$name" >/dev/null 2>&1; then echo "    $$name: not deployed, skipped"; exit 0; fi; \
+	$(AWS) lambda wait function-updated-v2 --function-name "$$name"; \
+	prev=$$($(AWS) lambda get-alias --function-name "$$name" --name $(ALIAS) --query FunctionVersion --output text); \
+	ver=$$($(AWS) lambda list-versions-by-function --function-name "$$name" --query 'Versions[?Version!=`$$LATEST`].Version' --output text \
+	      | tr '\t' '\n' | sort -n | tail -n 1); \
+	$(AWS) lambda update-alias --function-name "$$name" --name $(ALIAS) --function-version "$$ver" >/dev/null; \
+	echo "    $$name: $(ALIAS) $$prev -> $$ver"
+
+forecast-image: require-env ## Build the scoring image and push it to ENV's repository; prints the digest URI on the last line
+	@set -euo pipefail; \
+	repo=$$($(AWS) ecr describe-repositories --repository-names "stopwatch-$(ENV)-forecast" --query 'repositories[0].repositoryUri' --output text); \
+	$(AWS) ecr get-login-password | docker login --username AWS --password-stdin "$${repo%%/*}" >&2; \
+	if ! $(AWS) ecr describe-images --repository-name "stopwatch-$(ENV)-forecast" --image-ids imageTag="$(VERSION)" >/dev/null 2>&1; then \
+	  docker build --platform linux/amd64 --provenance=false -f "$(BACKEND)/forecast.Dockerfile" -t "$$repo:$(VERSION)" "$(BACKEND)" >&2; \
+	  docker push "$$repo:$(VERSION)" >&2; \
+	fi; \
+	digest=$$($(AWS) ecr describe-images --repository-name "stopwatch-$(ENV)-forecast" --image-ids imageTag="$(VERSION)" --query 'imageDetails[0].imageDigest' --output text); \
+	echo "$$repo@$$digest"
 
 deploy-site: require-env tf-init
 	@set -euo pipefail; \

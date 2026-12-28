@@ -15,8 +15,15 @@ variable "description" {
 }
 
 variable "handler" {
-  description = "Python handler, e.g. stopwatch.jobs.ingest_tick.handler."
+  description = "Python handler, e.g. stopwatch.jobs.ingest_tick.handler. Ignored for container images (the image sets it)."
   type        = string
+  default     = null
+}
+
+variable "image_uri" {
+  description = "Container image by digest (<repo>@sha256:...). Set = container function; null = zip from package_s3_*."
+  type        = string
+  default     = null
 }
 
 variable "runtime" {
@@ -32,13 +39,15 @@ variable "architecture" {
 }
 
 variable "package_s3_bucket" {
-  description = "Bucket holding the deployment zip (see storage module, artifacts bucket)."
+  description = "Bucket holding the deployment zip (see storage module, artifacts bucket). null for container images."
   type        = string
+  default     = null
 }
 
 variable "package_s3_key" {
-  description = "Key of the deployment zip. Content-addressed, so a new build means a new key."
+  description = "Key of the deployment zip. Content-addressed, so a new build means a new key. null for container images."
   type        = string
+  default     = null
 }
 
 variable "source_code_hash" {
