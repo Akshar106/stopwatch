@@ -128,6 +128,7 @@ locals {
       env = { NOTIFY_FUNCTION_NAME = "${local.name_prefix}-notify:live" }
       statements = [
         { sid = "LakeStateEventsRaw", actions = ["s3:GetObject", "s3:PutObject"], resources = ["${local.lake}/state/*", "${local.lake}/events/*", "${local.lake}/raw/*"] },
+        { sid = "LakeWritePredictionLog", actions = ["s3:PutObject"], resources = ["${local.lake}/predictions/*"] },
         { sid = "LakeReadAlertSnapshot", actions = ["s3:GetObject"], resources = ["${local.lake}/config/alert_rules/*"] },
         { sid = "LakeListForNotFound", actions = ["s3:ListBucket"], resources = [local.lake] },
         { sid = "SitePublishHealth", actions = ["s3:PutObject"], resources = ["${local.site}/data/v1/health/*"] },
@@ -164,7 +165,9 @@ locals {
       async       = { maximum_retry_attempts = 2, maximum_event_age_in_seconds = 3600 }
       env         = {}
       statements = [
-        { sid = "LakeRead", actions = ["s3:GetObject"], resources = ["${local.lake}/events/*", "${local.lake}/schedule/*", "${local.lake}/curated/*"] },
+        { sid = "LakeRead", actions = ["s3:GetObject"], resources = ["${local.lake}/events/*", "${local.lake}/predictions/*", "${local.lake}/schedule/*", "${local.lake}/curated/*"] },
+        # The quality gate compares today with the last 7 days' reports.
+        { sid = "LakeReadQualityHistory", actions = ["s3:GetObject"], resources = ["${local.lake}/reports/quality/*"] },
         { sid = "LakeWrite", actions = ["s3:PutObject"], resources = ["${local.lake}/curated/*", "${local.lake}/reports/*"] },
         { sid = "SitePublish", actions = ["s3:GetObject", "s3:PutObject"], resources = ["${local.site}/data/v1/*"] },
         { sid = "ListBuckets", actions = ["s3:ListBucket"], resources = [local.lake, local.site] },

@@ -535,7 +535,7 @@ Allowances marked "always free" were confirmed on AWS's own pricing pages on 202
 | Lambda: ingest | 43,200 runs × ~2 s × 0.5 GB ≈ 43k GB-s | 1M requests + 400k GB-s (always free) | $0 |
 | Lambda: api + jobs | < 50k runs, < 20k GB-s | same pool | $0 |
 | EventBridge Scheduler | ~43,400 invocations | 14M (always free) | $0 |
-| S3 requests | ~87k PUT, ~50k GET | — | ≈ $0.45 |
+| S3 requests | ~130k PUT (state, events, prediction log), ~50k GET | — | ≈ $0.67 |
 | S3 storage | < 3 GB | — | ≈ $0.07 |
 | API Gateway HTTP API | ~10k requests | — | ≈ $0.01 |
 | CloudFront | < 10 GB out, < 1M requests | always-free allowance | $0 |
@@ -543,7 +543,7 @@ Allowances marked "always free" were confirmed on AWS's own pricing pages on 202
 | X-Ray | < 100k traces | 100k (always free) | $0 |
 | SSM (standard parameters), KMS (AWS-managed keys) | — | free | $0 |
 | Neon Postgres | < 100 CU-hours, < 0.5 GB | free plan | $0 |
-| **Total** | | | **≈ $0.55/month** (≈ $0 while new-account credits last) |
+| **Total** | | | **≈ $0.77/month** (≈ $0 while new-account credits last) |
 | Ask LLM *(should)* | capped | — | ≤ $1.00 |
 | Custom domain *(optional)* | Route 53 hosted zone + registration | — | $0.50/month + ~$10–15/year. Default is the free `*.cloudfront.net` domain |
 

@@ -6,7 +6,7 @@ LOCAL_ENV := STOPWATCH_ENV=local LAKE_URL="file://$(ROOT)/.localdata/lake" SITE_
   DATABASE_URL=postgresql://stopwatch_app:app-local-only@localhost:5433/stopwatch \
   DATABASE_OWNER_URL=postgresql://stopwatch_owner:owner-local-only@localhost:5433/stopwatch
 
-.PHONY: dev demo stop db install verify-db lint fmt typecheck test test-unit test-integration migrate seed ingest-once rollup replay record-fixtures
+.PHONY: dev demo stop db install verify-db lint fmt typecheck test test-unit test-integration migrate seed ingest-once rollup features replay record-fixtures
 
 dev: ## Start the full local stack (db, migrations, api, worker, web) at http://localhost:5173
 	docker compose up --build
@@ -61,6 +61,9 @@ ingest-once: ## Run one ingest tick against the live feed (host)
 
 rollup: ## Run the daily rollup for DATE=YYYY-MM-DD (default: yesterday)
 	cd "$(BACKEND)" && $(LOCAL_ENV) uv run python -m stopwatch.jobs.daily_rollup $(if $(DATE),--date $(DATE),)
+
+features: ## Build delay-model training rows: make features FROM=2026-10-20 TO=2026-12-22 SOURCE=backfill
+	cd "$(BACKEND)" && $(if $(LAKE_URL),LAKE_URL="$(LAKE_URL)",$(LOCAL_ENV)) uv run python -m stopwatch.jobs.build_features --from $(FROM) $(if $(TO),--to $(TO),) --source $(or $(SOURCE),backfill)
 
 replay: ## Replay recorded snapshots: make replay DIR=backend/tests/fixtures/rt_snapshots/sample
 	cd "$(BACKEND)" && uv run python -m stopwatch.ingest.replay $(DIR)

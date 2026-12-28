@@ -53,7 +53,13 @@ def run(now_fn: Any = None) -> list[dict[str, Any]]:
         agency = get_agency(agency_id)
         if settings.alerts_enabled:
             hook = hook_factory(agency, lake, settings.notify_function_name)
-        deps = TickDeps(lake=lake, site=site, fetch=_fetcher(time.monotonic() + TICK_BUDGET_S), on_snapshot=hook)
+        deps = TickDeps(
+            lake=lake,
+            site=site,
+            fetch=_fetcher(time.monotonic() + TICK_BUDGET_S),
+            on_snapshot=hook,
+            log_predictions=settings.prediction_log_enabled,
+        )
         if now_fn is not None:
             deps.now = now_fn
         try:
@@ -70,10 +76,13 @@ def run(now_fn: Any = None) -> list[dict[str, Any]]:
             "feed_age_s": result.feed_age_s,
             "events": result.counts,
             "low_conf_pct": result.low_confidence_ratio,
+            "predictions_logged": result.predictions_logged,
             "duration_ms": result.duration_ms,
             "error": result.error,
         }
         (log.info if result.outcome != "failed" else log.error)("tick", **summary)
+        if result.prediction_log_error:
+            log.warning("prediction log write failed", agency=agency_id, error_type=result.prediction_log_error)
         summaries.append(summary)
     return summaries
 

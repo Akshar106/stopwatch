@@ -19,9 +19,10 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from stopwatch.catalog.schedule import ScheduleCatalog
+from stopwatch.forecast.predictions import compact_predictions
 from stopwatch.platform import dbschema as t
 from stopwatch.platform.agencies import get_agency
-from stopwatch.platform.blobstore import open_blobstore
+from stopwatch.platform.blobstore import BlobStore, open_blobstore
 from stopwatch.platform.config import get_settings
 from stopwatch.platform.db import database_configured, transaction
 from stopwatch.platform.observability import flush_metrics, get_logger, put_metric
@@ -58,6 +59,21 @@ def _upsert_route_daily(rows: list[dict[str, Any]]) -> None:
     )
     with transaction() as conn:
         conn.execute(stmt)
+
+
+def _keep_predictions(
+    lake: BlobStore, agency_ids: list[str], service_date: date | None, summary: dict[str, Any]
+) -> None:
+    """Compact the agency prediction log (delay-model training data)."""
+    for agency_id in agency_ids:
+        agency = get_agency(agency_id)
+        d = service_date or _default_date(agency.timezone)
+        try:
+            with tempfile.TemporaryDirectory(prefix="predictions-") as tmp:
+                res = compact_predictions(agency, lake, ScheduleCatalog(lake, agency.id), d, Path(tmp))
+            summary["agencies"][agency.id]["predictions"] = res.rows
+        except Exception as exc:  # noqa: BLE001 - optional output; the build is already published
+            log.warning("prediction log compaction failed", agency=agency.id, error_type=type(exc).__name__)
 
 
 def run(service_date: date | None = None, *, force: bool = False) -> dict[str, Any]:
@@ -115,6 +131,8 @@ def run(service_date: date | None = None, *, force: bool = False) -> dict[str, A
             build_id=build_id,
             agencies=json.dumps(summary["agencies"], default=str),
         )
+    # Last, so that neither a failure nor a timeout here can hold back the public build.
+    _keep_predictions(lake, settings.agency_ids, service_date, summary)
     return summary
 
 

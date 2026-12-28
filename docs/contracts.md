@@ -47,9 +47,9 @@ Both are built for `aarch64-manylinux_2_28` (psycopg-binary ships no manylinux20
 | Function | S3 | Other |
 |---|---|---|
 | `api` | lake: `PutObject` `config/alert_rules/*`; site: `GetObject` `data/v1/*` (Ask reads published data) | SSM read |
-| `ingest-tick` | lake: `Get/PutObject` `state/*`, `events/*`, `raw/*`; `GetObject` `config/alert_rules/*`; site: `PutObject` `data/v1/health/*` | `lambda:InvokeFunction` on `notify` |
+| `ingest-tick` | lake: `Get/PutObject` `state/*`, `events/*`, `raw/*`; `PutObject` `predictions/*`; `GetObject` `config/alert_rules/*`; site: `PutObject` `data/v1/health/*` | `lambda:InvokeFunction` on `notify` |
 | `schedule-import` | lake: `Get/PutObject` + `ListBucket` on `schedule/*` | SSM read |
-| `daily-rollup` | lake: `Get` `events/*`, `schedule/*`, `curated/*`; `Put` `curated/*`, `reports/*`; `ListBucket`; site: `Get/Put` `data/v1/*`, `ListBucket` | SSM read |
+| `daily-rollup` | lake: `Get` `events/*`, `predictions/*`, `schedule/*`, `curated/*`, `reports/quality/*`; `Put` `curated/*`, `reports/*`; `ListBucket`; site: `Get/Put` `data/v1/*`, `ListBucket` | SSM read |
 | `maintenance` | lake: `PutObject` `config/alert_rules/*`; `ListBucket` `backups/*` | SSM read |
 | `notify` | — | SSM read |
 | `lamp-validate` | lake: `Get` `curated/*`, `Put` `reports/lamp/*`; site: `Put` `data/v1/validation/*` | SSM read |
@@ -61,12 +61,16 @@ Both are built for `aarch64-manylinux_2_28` (psycopg-binary ships no manylinux20
 ```text
 state/{agency}/latest.json.gz                                   ingest state (CAS via If-Match)
 events/agency={agency}/dt={YYYY-MM-DD UTC}/{HHMM}.jsonl.gz      minute event batches (14-day lifecycle)
+predictions/agency={agency}/dt={YYYY-MM-DD UTC}/{feed_ts}.jsonl.gz   agency predictions at 10/20/30 min ahead (14-day lifecycle)
 raw/agency={agency}/dt={YYYY-MM-DD}/{HH}-{tu|vp}.pb             hourly raw samples (7-day lifecycle)
 raw/agency={agency}/errors/{timestamp}-{tu|vp}.pb               payloads that failed to parse
 schedule/agency={agency}/current.json                           {"version": ..., "versions": [...]}
 schedule/agency={agency}/version={v}/{table}.parquet            routes, stops, trips, stop_times, calendar, calendar_dates
 schedule/agency={agency}/version={v}/meta.json                  feed_info, etag, last_modified, start/end dates
 curated/arrivals/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet
+curated/predictions/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet      one row per trip, stop and horizon
+features/delay/v1/source={logged|backfill}/agency={agency}/service_date={YYYY-MM-DD}/part-0.parquet
+reports/features/source={logged|backfill}/agency={agency}/service_date={YYYY-MM-DD}.json
 reports/quality/agency={agency}/service_date={YYYY-MM-DD}.json
 reports/lamp/agency={agency}/week={YYYY-MM-DD}.json
 config/alert_rules/{agency}.json                                active alert rules snapshot (§5)

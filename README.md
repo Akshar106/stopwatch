@@ -49,7 +49,7 @@ All numbers are from **one evening of live data (2026-10-18)** on a laptop. Trea
 | Daily rollup for a partial day (26k arrivals → 165 route files) | ~3 s |
 | Initial JS (gzip) | 124.6 KB (budget 200 KB) |
 | Tests | 300 backend (unit, property-based, golden replay, integration, API authorization matrix), 86 frontend unit, 24 Playwright E2E + axe |
-| Estimated AWS cost when deployed | ≈ $0.55/month ([cost model](docs/04-architecture.md#101-cost-estimate-prod-steady-state-after-any-credits)) |
+| Estimated AWS cost when deployed | ≈ $0.77/month ([cost model](docs/04-architecture.md#101-cost-estimate-prod-steady-state-after-any-credits)) |
 
 ¹ LAMP is computed by the MBTA from the same real-time feeds. Agreement shows that polling once a minute and inferring arrivals from disappearing predictions loses essentially nothing compared with the agency's own processing. It does **not** independently prove the feed is accurate.
 

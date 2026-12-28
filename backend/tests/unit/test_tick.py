@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import json
 from pathlib import Path
 
 import pytest
@@ -150,3 +152,46 @@ def test_health_published_at_most_every_five_minutes(env: tuple[TickDeps, FakeFe
     fake.tu = feed(t0 + 400, {1: t0 + 410})
     tick(deps, t0 + 405)
     assert deps.site.get("data/v1/health/mbta.json") != first
+
+
+def _cross_ten_minutes(deps: TickDeps, fake: FakeFeed):  # type: ignore[no-untyped-def]
+    t0 = 1_792_400_000
+    fake.tu = feed(t0, {1: t0 + 30, 2: t0 + 640})
+    tick(deps, t0 + 5)
+    fake.tu = feed(t0 + 60, {2: t0 + 640})
+    return tick(deps, t0 + 65)
+
+
+def test_agency_predictions_are_logged_beside_the_events(env: tuple[TickDeps, FakeFeed]) -> None:
+    deps, fake = env
+    r = _cross_ten_minutes(deps, fake)
+    assert r.outcome == "ok" and r.counts == {"arrival": 1} and r.predictions_logged == 1
+    (key,) = deps.lake.list("predictions/agency=mbta/")
+    row = json.loads(gzip.decompress(deps.lake.get(key).data))  # type: ignore[union-attr]
+    assert (row["horizon_s"], row["stop_sequence"], row["predicted_arrival"]) == (600, 2, 1_792_400_640)
+
+
+def test_prediction_log_can_be_switched_off(env: tuple[TickDeps, FakeFeed]) -> None:
+    deps, fake = env
+    deps.log_predictions = False
+    assert _cross_ten_minutes(deps, fake).predictions_logged == 0
+    assert deps.lake.list("predictions/") == []
+
+
+def test_a_failing_prediction_log_never_costs_arrivals_or_state(
+    env: tuple[TickDeps, FakeFeed], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    deps, fake = env
+    real_put = deps.lake.put
+
+    def put(key: str, *args, **kwargs):  # type: ignore[no-untyped-def]
+        if key.startswith("predictions/"):
+            raise PermissionError("AccessDenied")
+        return real_put(key, *args, **kwargs)
+
+    monkeypatch.setattr(deps.lake, "put", put)
+    r = _cross_ten_minutes(deps, fake)
+    assert r.outcome == "ok" and r.counts == {"arrival": 1}
+    assert r.prediction_log_error == "PermissionError"
+    st = state_mod.loads(deps.lake.get(state_key("mbta")).data)  # type: ignore[union-attr]
+    assert st.snapshot is not None and st.snapshot.feed_ts == 1_792_400_060
