@@ -170,6 +170,8 @@ locals {
         { sid = "LakeReadQualityHistory", actions = ["s3:GetObject"], resources = ["${local.lake}/reports/quality/*"] },
         { sid = "LakeWrite", actions = ["s3:PutObject"], resources = ["${local.lake}/curated/*", "${local.lake}/reports/*"] },
         { sid = "SitePublish", actions = ["s3:GetObject", "s3:PutObject"], resources = ["${local.site}/data/v1/*"] },
+        # Only the newest 14 builds are kept.
+        { sid = "SiteDeleteOldBuilds", actions = ["s3:DeleteObject"], resources = ["${local.site}/data/v1/builds/*"] },
         { sid = "ListBuckets", actions = ["s3:ListBucket"], resources = [local.lake, local.site] },
       ]
     }

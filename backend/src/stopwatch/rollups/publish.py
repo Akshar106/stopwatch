@@ -12,6 +12,9 @@ import sys
 from typing import Any
 
 from stopwatch.platform.blobstore import BlobStore
+from stopwatch.platform.observability import get_logger
+
+log = get_logger("publish")
 
 BUILDS_PREFIX = "data/v1/builds/"
 MANIFEST_KEY = "data/v1/manifest.json"
@@ -54,7 +57,10 @@ def publish(site: BlobStore, build_id: str, files: dict[str, bytes], manifest: d
     body = json.dumps(manifest, separators=(",", ":")).encode()
     site.put(f"{BUILDS_PREFIX}{build_id}/build.json", body, content_type="application/json", cache_control=IMMUTABLE)
     site.put(MANIFEST_KEY, body, content_type="application/json", cache_control=SHORT)
-    prune(site, keep=KEEP_BUILDS, protect=build_id)
+    try:
+        prune(site, keep=KEEP_BUILDS, protect=build_id)
+    except Exception as exc:  # noqa: BLE001 - the new build is already live; old files can wait for the next run
+        log.warning("old builds not deleted", error_type=type(exc).__name__)
 
 
 def prune(site: BlobStore, *, keep: int, protect: str) -> list[str]:
