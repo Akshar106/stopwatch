@@ -23,7 +23,7 @@ from stopwatch.platform.agencies import get_agency
 from stopwatch.platform.blobstore import BlobStore
 from stopwatch.platform.config import reset_settings_cache
 from stopwatch.rollups import publish as pub
-from stopwatch.rollups.compact import arrivals_key, compact_day, trips_key
+from stopwatch.rollups.compact import EventsExpiredError, arrivals_key, compact_day, trips_key
 from stopwatch.rollups.compute import compute_agency
 from stopwatch.rollups.quality import evaluate
 from tests.pipeline_helpers import SAMPLE_DATE, SAMPLE_RT, make_lake
@@ -253,3 +253,16 @@ def test_daily_job_publishes_even_if_prediction_compaction_breaks(
         assert summary["published"] and "predictions" not in summary["agencies"]["mbta"]
     finally:
         reset_settings_cache()
+
+
+def test_rerunning_a_day_after_its_events_expired_keeps_the_saved_arrivals(tmp_path: Path) -> None:
+    lake, site = make_lake(tmp_path)
+    replay_into_lake(SAMPLE_RT, MBTA, lake, site)
+    catalog = ScheduleCatalog(lake, "mbta")
+    compact_day(MBTA, lake, catalog, D, tmp_path / "w")
+    before = lake.get(arrivals_key("mbta", D)).etag
+    for key in lake.list("events/"):
+        lake.delete(key)
+    with pytest.raises(EventsExpiredError):
+        compact_day(MBTA, lake, catalog, D, tmp_path / "again")
+    assert lake.get(arrivals_key("mbta", D)).etag == before

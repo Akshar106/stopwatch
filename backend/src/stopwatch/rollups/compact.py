@@ -40,6 +40,10 @@ EVENT_COLUMNS = {
 }
 
 
+class EventsExpiredError(RuntimeError):
+    """The day's raw events are gone but its curated file exists: compacting again would replace it with nothing."""
+
+
 def arrivals_key(agency_id: str, d: date) -> str:
     return f"curated/arrivals/agency={agency_id}/service_date={d.isoformat()}/part-0.parquet"
 
@@ -101,9 +105,10 @@ def compact_day(
     agency: AgencyConfig, lake: BlobStore, catalog: ScheduleCatalog, service_date: date, workdir: Path
 ) -> CompactResult:
     d = service_date
-    keys = lake.list(f"events/agency={agency.id}/dt={d.isoformat()}/") + lake.list(
-        f"events/agency={agency.id}/dt={(d + timedelta(days=1)).isoformat()}/"
-    )
+    first_day = lake.list(f"events/agency={agency.id}/dt={d.isoformat()}/")
+    if not first_day and lake.list(arrivals_key(agency.id, d)):
+        raise EventsExpiredError(f"{d}: raw events have expired (14-day lifecycle); keeping the curated file")
+    keys = first_day + lake.list(f"events/agency={agency.id}/dt={(d + timedelta(days=1)).isoformat()}/")
     keys = [k for k in keys if k.endswith(".jsonl.gz")]
     files = _local_files(lake, keys, workdir)
     res = CompactResult(agency_id=agency.id, service_date=d, event_files=len(files))
