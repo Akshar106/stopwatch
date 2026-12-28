@@ -157,7 +157,7 @@ locals {
       description = "Daily 04:15 ET: DuckDB rollup of D-1, quality gate, publish build + manifest"
       handler     = "stopwatch.jobs.daily_rollup.handler"
       package     = "jobs"
-      memory      = 2048
+      memory      = 3008 # a full 28-day window peaked at 2034 MB of 2048
       timeout     = 600
       tmp         = 4096
       concurrency = 1

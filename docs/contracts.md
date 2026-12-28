@@ -11,7 +11,7 @@ same PR as the code that changes the interface.**
 | `api` | `stopwatch.api.lambda_handler.handler` | `dist/api.zip` | 512 MB / 15 s | reserved 10 | API Gateway HTTP API (`/api/{proxy+}`) |
 | `ingest-tick` | `stopwatch.jobs.ingest_tick.handler` | `dist/jobs.zip` | 512 MB / 50 s | reserved 1 | Scheduler `rate(1 minute)` |
 | `schedule-import` | `stopwatch.jobs.schedule_import.handler` | `dist/jobs.zip` | 1536 MB / 300 s, /tmp 2048 MB | reserved 1 | Scheduler `cron(30 3 * * ? *)` America/New_York |
-| `daily-rollup` | `stopwatch.jobs.daily_rollup.handler` | `dist/jobs.zip` | 2048 MB / 600 s, /tmp 4096 MB | reserved 1 | Scheduler `cron(15 4 * * ? *)` America/New_York |
+| `daily-rollup` | `stopwatch.jobs.daily_rollup.handler` | `dist/jobs.zip` | 3008 MB / 600 s, /tmp 4096 MB | reserved 1 | Scheduler `cron(15 4 * * ? *)` America/New_York |
 | `maintenance` | `stopwatch.jobs.maintenance.handler` | `dist/jobs.zip` | 256 MB / 120 s | reserved 1 | Scheduler `cron(0 5 * * ? *)` America/New_York |
 | `notify` | `stopwatch.jobs.notify.handler` | `dist/jobs.zip` | 256 MB / 30 s | reserved 2 | Async invoke from `ingest-tick`; 2 retries; on-failure → SQS DLQ |
 | `lamp-validate` | `stopwatch.jobs.lamp_validate.handler` | `dist/jobs.zip` | 1024 MB / 300 s | reserved 1 | Scheduler `cron(0 6 ? * MON *)` America/New_York |
