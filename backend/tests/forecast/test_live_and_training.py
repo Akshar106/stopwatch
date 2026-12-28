@@ -29,6 +29,7 @@ from stopwatch.jobs.forecast_score import SETTLE_S, Scorer
 from stopwatch.platform.agencies import get_agency
 from stopwatch.platform.blobstore import BlobStore, open_blobstore
 from stopwatch.rollups.compact import compact_day
+from tests.lambda_permissions import GuardedStore, s3_permissions
 from tests.simulated_transit import Network
 
 MBTA = get_agency("mbta")
@@ -82,7 +83,8 @@ def _run_live(world: dict, d: date, *, every_s: int = 60, workdir: str = "live")
     lake: BlobStore = world["lake"]
     ref = int(service_day_reference(d, "America/New_York").timestamp())
     results = []
-    scorer = Scorer(lake, "mbta", world["root"] / workdir)
+    guarded = GuardedStore(lake, s3_permissions("forecast-score", "lake"))
+    scorer = Scorer(guarded, "mbta", world["root"] / workdir)
     for now in range(ref + 6 * 3600 - 2400, ref + 13 * 3600, every_s):
         results.append(scorer.run(now + SETTLE_S))
     return results
@@ -190,7 +192,13 @@ def test_training_learns_goes_live_and_is_graded(world: dict) -> None:
     _run_live(world, d, every_s=120, workdir="graded")
     compact_day(MBTA, lake, world["catalog"], d, root / "w")
     compact_predictions(MBTA, lake, world["catalog"], d, root / "w")
-    summary = forecast_nightly.run(lake, site, "mbta", d, root / "n")
+    summary = forecast_nightly.run(
+        GuardedStore(lake, s3_permissions("forecast-nightly", "lake")),
+        GuardedStore(site, s3_permissions("forecast-nightly", "site")),
+        "mbta",
+        d,
+        root / "n",
+    )
     assert summary["graded"] > 4000 and summary["mae_s"] < summary["agency_mae_s"]
     doc = json.loads(site.get(published_key("mbta")).data)  # type: ignore[union-attr]
     assert doc["model"]["version"] == live.version and doc["days"][-1]["service_date"] == d.isoformat()
