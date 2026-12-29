@@ -55,7 +55,7 @@ def only_seen_at_first_stop(cols: Columns) -> NDArray[np.bool_]:
 
 
 def best_rule(cols: Columns) -> Floats:
-    """Toughest baseline: a vehicle waiting at its first stop leaves on time unless late; a moving one keeps its delay."""
+    """Toughest baseline: late_stays_late while a vehicle waits at its first stop, keep_current_delay once it moves."""
     return np.where(only_seen_at_first_stop(cols), late_stays_late(cols), keep_current_delay(cols))
 
 
