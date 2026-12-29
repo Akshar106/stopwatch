@@ -247,6 +247,30 @@ def test_rows_load_by_day_and_respect_the_cap(world: dict) -> None:
     assert lake.get(features_key("mbta", "logged", DAYS[0])) is not None
 
 
+def test_pytorch_never_loads_next_to_lightgbm(world: dict) -> None:
+    """On a Mac the two hang or crash when they share a process."""
+    if not (_has("torch") and _has("lightgbm")):
+        pytest.skip("needs the training group")
+    code = (
+        "import sys\n"
+        "from datetime import date\n"
+        "from pathlib import Path\n"
+        "from stopwatch.forecast import training\n"
+        "from stopwatch.forecast.dataset import load_rows\n"
+        "from stopwatch.platform.blobstore import open_blobstore\n"
+        "if __name__ == '__main__':\n"
+        "    lake, day, work = open_blobstore(sys.argv[1]), date.fromisoformat(sys.argv[2]), Path(sys.argv[3])\n"
+        "    rows = load_rows(lake, 'mbta', 'logged', [day], work, max_rows_per_day=2000)\n"
+        "    cats = training.route_categories(rows)\n"
+        "    kinds = [training.fit(m, rows, rows, 'with_agency', cats)[0].kind for m in ('lightgbm', 'mlp')]\n"
+        "    assert kinds == ['lightgbm', 'mlp'] and 'lightgbm' in sys.modules and 'torch' not in sys.modules\n"
+    )
+    script = world["root"] / "both_models.py"
+    script.write_text(code)
+    args = [sys.executable, str(script), world["lake"].url, DAYS[0].isoformat(), str(world["root"] / "b")]
+    subprocess.run(args, check=True, cwd=Path(__file__).parents[2])
+
+
 def test_network_in_numpy_matches_pytorch(world: dict) -> None:
     torch = pytest.importorskip("torch")
     from stopwatch.forecast import training

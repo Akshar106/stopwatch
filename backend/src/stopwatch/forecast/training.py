@@ -3,20 +3,27 @@
 from __future__ import annotations
 
 import itertools
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 from typing import Any
 
 import numpy as np
+
+from stopwatch.platform.observability import get_logger
 
 from .card import CATEGORY, Variant, numeric_features
 from .dataset import Rows
 from .model import (
     Floats,
     NetPredictor,
+    Predictor,
     TreePredictor,
     as_float,
     base_forecast,
     design_matrix,
 )
+
+log = get_logger("train")
 
 LIGHTGBM_PARAMS: dict[str, Any] = {
     "objective": "l1",
@@ -67,6 +74,17 @@ def train_lightgbm(
     return TreePredictor(text), params | {"rounds": booster.best_iteration, "importance": importance}
 
 
+def fit(
+    name: str, train: Rows, valid: Rows, variant: Variant, categories: list[str]
+) -> tuple[Predictor, dict[str, Any]]:
+    if name == "lightgbm":
+        return train_lightgbm(train, valid, variant, categories)
+    # LightGBM and PyTorch each bring their own OpenMP, and on macOS the two can hang or crash when one
+    # process uses both. A process of its own also gives the network's memory back when it is done.
+    with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
+        return pool.submit(train_mlp, train, valid, variant, categories).result()
+
+
 def train_mlp(
     train: Rows, valid: Rows, variant: Variant, categories: list[str], *, max_epochs: int = 30, seed: int = 7
 ) -> tuple[NetPredictor, dict[str, Any]]:
@@ -85,8 +103,11 @@ def train_mlp(
     scale = float(np.abs(y_train).mean()) or 1.0
 
     def tensors(x: Floats) -> tuple[Any, Any]:
-        numeric = torch.from_numpy(NetPredictor.inputs(x, mean, std).astype(np.float32))
-        return numeric, torch.from_numpy(x[:, -1].astype(np.int64))
+        numeric = np.empty((len(x), 2 * (x.shape[1] - 1)), dtype=np.float32)
+        for start in range(0, len(x), 250_000):  # in pieces, so millions of rows never exist twice in float64
+            part = slice(start, start + 250_000)
+            numeric[part] = NetPredictor.inputs(x[part], mean, std)
+        return torch.from_numpy(numeric), torch.from_numpy(x[:, -1].astype(np.int64))
 
     size, hidden = NET_PARAMS["embedding"], NET_PARAMS["hidden"]
     embedding = nn.Embedding(len(categories) + 1, size)
@@ -106,6 +127,7 @@ def train_mlp(
     loss_fn = nn.L1Loss()
     n_train, c_train = tensors(x_train)
     n_valid, c_valid = tensors(x_valid)
+    del x_valid
     t_train = torch.from_numpy((y_train / scale).astype(np.float32))
     t_valid = torch.from_numpy((y_valid / scale).astype(np.float32))
 
@@ -123,6 +145,7 @@ def train_mlp(
         with torch.no_grad():
             loss = float(loss_fn(forward(n_valid, c_valid), t_valid))
         epochs = epoch + 1
+        log.info("network epoch", epoch=epochs, valid_mae_s=round(float(loss) * scale, 2))
         if loss < best - 1e-5:
             best, waited = loss, 0
             best_state = [p.detach().clone() for p in params]
