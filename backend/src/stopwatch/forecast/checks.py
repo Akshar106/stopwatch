@@ -12,7 +12,9 @@ from stopwatch.platform.duck import connect
 
 MIN_ROWS = 1000
 MAX_ABS_LABEL_S = 2 * 3600
-MAX_TRIP_STATE_NULL_PCT = 60.0  # logged rows include trips that have not left yet
+# Logged rows include trips that have not left yet: 69% on the first real evening (2026-12-28). This check is
+# for a broken join between predictions and arrivals, which would leave close to 100% empty.
+MAX_TRIP_STATE_NULL_PCT = 85.0
 
 
 @dataclass
