@@ -59,6 +59,7 @@ A row is a **forecast moment**: a trip, a stop it has not reached, and a time `a
 - "Normal" delay comes from earlier days only.
 - Whole days go to train, validation or test, oldest first, with one day dropped between parts.
 - Tests rebuild every value with plain Python loops, and rewrite all later arrivals to prove earlier rows do not change.
+- `make check-model` counts rows that break these rules and shows the gain for each kind of trip, against the best simple guess.
 
 ## Models
 

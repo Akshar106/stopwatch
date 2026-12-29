@@ -45,6 +45,11 @@ def keep_current_delay(cols: Columns) -> Floats:
     )
 
 
+def late_stays_late(cols: Columns) -> Floats:
+    """Tougher baseline: a late trip stays late, an early one waits and is on time again."""
+    return np.maximum(keep_current_delay(cols), 0.0)
+
+
 def base_forecast(cols: Columns, variant: Variant) -> Floats:
     current = keep_current_delay(cols)
     if variant == "independent":

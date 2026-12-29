@@ -27,7 +27,7 @@ from stopwatch.forecast.card import ModelCard, Variant
 from stopwatch.forecast.dataset import Rows, load_rows
 from stopwatch.forecast.evaluate import compare, flatten, promotion_gate, score
 from stopwatch.forecast.features import Source, available_days
-from stopwatch.forecast.model import DelayModel, Floats, as_float, keep_current_delay
+from stopwatch.forecast.model import DelayModel, Floats, as_float, keep_current_delay, late_stays_late
 from stopwatch.forecast.splits import DateSplit, NotEnoughDaysError, split_by_date
 from stopwatch.platform.blobstore import BlobStore, open_blobstore
 from stopwatch.platform.config import get_settings
@@ -48,11 +48,15 @@ def choose_source(lake: BlobStore, agency_id: str, split: dict[str, int]) -> Sou
     return "logged"
 
 
+SIMPLE = ("on_schedule", "usual_delay", "keep_current_delay", "late_stays_late")
+
+
 def baselines(rows: Rows, source: Source) -> dict[str, Floats]:
     out = {
         "on_schedule": np.zeros(len(rows)),
         "usual_delay": np.nan_to_num(as_float(rows.cols["hist_delay_s"])),
         "keep_current_delay": keep_current_delay(rows.cols),
+        "late_stays_late": late_stays_late(rows.cols),
     }
     if source == "logged":
         out["mbta"] = as_float(rows.cols["agency_delay_s"])
@@ -120,7 +124,7 @@ def run(
     model.card.test_mae_s = results[best]["mae_s"]
     model.card.reference = training.reference_distribution(train, model.card.variant)
 
-    best_simple = min(("on_schedule", "usual_delay", "keep_current_delay"), key=lambda k: results[k]["mae_s"])
+    best_simple = min(SIMPLE, key=lambda k: results[k]["mae_s"])
     report: dict[str, Any] = {
         "version": model.card.version,
         "best": best,

@@ -24,7 +24,7 @@ from stopwatch.forecast.live import LiveState, live_state_key, read_lines
 from stopwatch.forecast.model import DelayModel, NetPredictor, keep_current_delay, load_predictor
 from stopwatch.forecast.monitor import published_key
 from stopwatch.forecast.predictions import compact_predictions
-from stopwatch.jobs import build_features, forecast_nightly, train_delay
+from stopwatch.jobs import build_features, check_delay, forecast_nightly, train_delay
 from stopwatch.jobs.forecast_score import SETTLE_S, Scorer
 from stopwatch.platform.agencies import get_agency
 from stopwatch.platform.blobstore import BlobStore, open_blobstore
@@ -173,12 +173,16 @@ def test_training_learns_goes_live_and_is_graded(world: dict) -> None:
     assert test[report["best"]]["mae_s"] < 0.9 * test["keep_current_delay"]["mae_s"]
     assert test["lightgbm_with_agency"]["mae_s"] < test["mbta"]["mae_s"]  # the simulated agency is beatable
     assert report["vs_best_simple"]["ci_low_s"] > 0
-    assert report["gate"]["against"] in ("keep_current_delay", "usual_delay") and report["promoted"]
+    assert report["gate"]["against"] in train_delay.SIMPLE and report["promoted"]
     assert "Promoted" in train_delay.markdown(report)
     live = registry.current(lake)
     assert live is not None and live.version == report["version"]
     if has_training_group:
         _check_tracking(tracking, report)
+
+    checked = check_delay.run(lake, root / "check", report["version"])
+    assert "Leak check" in checked and "already under way" in checked
+    assert "trip input too new 0, route input too new 0, vehicle ahead too new 0, answer already seen 0" in checked
 
     # Same data again: the new model is no better than the live one, so nothing changes.
     again = train_delay.run(lake, root / "t2", models=("lightgbm",), promote=True, split=SPLIT, until=DAYS[-1])
