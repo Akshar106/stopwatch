@@ -63,7 +63,7 @@ A row is a **forecast moment**: a trip, a stop it has not reached, and a time `a
 
 ## Models
 
-Four simple forecasts set the bar: *on schedule*, *usual delay here*, *keeps its current delay*, and *stays late if late, on time if early*. Then:
+Five simple forecasts set the bar: *on schedule*, *usual delay here*, *keeps its current delay*, *stays late if late, on time if early*, and *best rule* (the fourth for a vehicle waiting at its first stop, the third for one under way). Then:
 
 - **LightGBM:** gradient-boosted trees, L1 loss, early stopping on validation days.
 - **Neural network (PyTorch):** two hidden layers plus an embedding per route, L1 loss.

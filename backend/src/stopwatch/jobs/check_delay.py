@@ -24,7 +24,7 @@ from stopwatch.forecast.dataset import Rows, load_rows
 from stopwatch.forecast.evaluate import MODE_NAMES, compare
 from stopwatch.forecast.features import features_key
 from stopwatch.forecast.lake import fetch_all
-from stopwatch.forecast.model import Floats, as_float
+from stopwatch.forecast.model import Floats, as_float, only_seen_at_first_stop
 from stopwatch.jobs.train_delay import SIMPLE, baselines
 from stopwatch.platform.blobstore import BlobStore, open_blobstore
 from stopwatch.platform.config import get_settings
@@ -36,11 +36,11 @@ ALL_ROWS = 10_000_000
 def groups(rows: Rows) -> dict[str, NDArray[np.bool_]]:
     c = rows.cols
     delay, mode = as_float(c["trip_last_delay_s"]), as_float(c["route_type"])
-    last_seen = as_float(c["stop_sequence"]) - as_float(c["trip_stops_to_go"])
+    waiting = only_seen_at_first_stop(c)
     out = {
         "all trips": np.ones(len(rows), dtype=bool),
-        "seen only at first stop": last_seen <= 1,
-        "already under way": last_seen > 1,
+        "seen only at first stop": waiting,
+        "already under way": ~waiting & ~np.isnan(delay),
         "now early by 2+ min": delay < -120,
         "now within 2 min": np.abs(delay) <= 120,
         "now late by 2-10 min": (delay > 120) & (delay <= 600),
