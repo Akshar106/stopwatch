@@ -59,10 +59,11 @@ A row is a **forecast moment**: a trip, a stop it has not reached, and a time `a
 - "Normal" delay comes from earlier days only.
 - Whole days go to train, validation or test, oldest first, with one day dropped between parts.
 - Tests rebuild every value with plain Python loops, and rewrite all later arrivals to prove earlier rows do not change.
+- `make check-model` counts rows that break these rules and shows the gain for each kind of trip, against the best simple guess.
 
 ## Models
 
-Three simple forecasts set the bar: *on schedule*, *usual delay here*, and *keeps its current delay*. Then:
+Five simple forecasts set the bar: *on schedule*, *usual delay here*, *keeps its current delay*, *stays late if late, on time if early*, and *best rule* (the fourth for a vehicle waiting at its first stop, the third for one under way). Then:
 
 - **LightGBM:** gradient-boosted trees, L1 loss, early stopping on validation days.
 - **Neural network (PyTorch):** two hidden layers plus an embedding per route, L1 loss.

@@ -99,6 +99,7 @@ ignore = [
 "src/stopwatch/catalog/gtfs_import.py" = ["S608"]
 "src/stopwatch/alerts/evaluate.py" = ["S608"]
 "src/stopwatch/jobs/lamp_validate.py" = ["S608"]
+"src/stopwatch/jobs/check_delay.py" = ["S608"]
 "src/stopwatch/platform/duck.py" = ["S608"]
 
 [tool.mypy]

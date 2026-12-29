@@ -24,7 +24,7 @@ from stopwatch.forecast.live import LiveState, live_state_key, read_lines
 from stopwatch.forecast.model import DelayModel, NetPredictor, keep_current_delay, load_predictor
 from stopwatch.forecast.monitor import published_key
 from stopwatch.forecast.predictions import compact_predictions
-from stopwatch.jobs import build_features, forecast_nightly, train_delay
+from stopwatch.jobs import build_features, check_delay, forecast_nightly, train_delay
 from stopwatch.jobs.forecast_score import SETTLE_S, Scorer
 from stopwatch.platform.agencies import get_agency
 from stopwatch.platform.blobstore import BlobStore, open_blobstore
@@ -173,12 +173,16 @@ def test_training_learns_goes_live_and_is_graded(world: dict) -> None:
     assert test[report["best"]]["mae_s"] < 0.9 * test["keep_current_delay"]["mae_s"]
     assert test["lightgbm_with_agency"]["mae_s"] < test["mbta"]["mae_s"]  # the simulated agency is beatable
     assert report["vs_best_simple"]["ci_low_s"] > 0
-    assert report["gate"]["against"] in ("keep_current_delay", "usual_delay") and report["promoted"]
+    assert report["gate"]["against"] in train_delay.SIMPLE and report["promoted"]
     assert "Promoted" in train_delay.markdown(report)
     live = registry.current(lake)
     assert live is not None and live.version == report["version"]
     if has_training_group:
         _check_tracking(tracking, report)
+
+    checked = check_delay.run(lake, root / "check", report["version"])
+    assert "Leak check" in checked and "already under way" in checked
+    assert "trip input too new 0, route input too new 0, vehicle ahead too new 0, answer already seen 0" in checked
 
     # Same data again: the new model is no better than the live one, so nothing changes.
     again = train_delay.run(lake, root / "t2", models=("lightgbm",), promote=True, split=SPLIT, until=DAYS[-1])
@@ -245,6 +249,30 @@ def test_rows_load_by_day_and_respect_the_cap(world: dict) -> None:
     assert set(everything.day) == {d.isoformat() for d in DAYS[:2]}
     assert 1000 < len(capped) < 0.35 * len(everything)
     assert lake.get(features_key("mbta", "logged", DAYS[0])) is not None
+
+
+def test_pytorch_never_loads_next_to_lightgbm(world: dict) -> None:
+    """On a Mac the two hang or crash when they share a process."""
+    if not (_has("torch") and _has("lightgbm")):
+        pytest.skip("needs the training group")
+    code = (
+        "import sys\n"
+        "from datetime import date\n"
+        "from pathlib import Path\n"
+        "from stopwatch.forecast import training\n"
+        "from stopwatch.forecast.dataset import load_rows\n"
+        "from stopwatch.platform.blobstore import open_blobstore\n"
+        "if __name__ == '__main__':\n"
+        "    lake, day, work = open_blobstore(sys.argv[1]), date.fromisoformat(sys.argv[2]), Path(sys.argv[3])\n"
+        "    rows = load_rows(lake, 'mbta', 'logged', [day], work, max_rows_per_day=2000)\n"
+        "    cats = training.route_categories(rows)\n"
+        "    kinds = [training.fit(m, rows, rows, 'with_agency', cats)[0].kind for m in ('lightgbm', 'mlp')]\n"
+        "    assert kinds == ['lightgbm', 'mlp'] and 'lightgbm' in sys.modules and 'torch' not in sys.modules\n"
+    )
+    script = world["root"] / "both_models.py"
+    script.write_text(code)
+    args = [sys.executable, str(script), world["lake"].url, DAYS[0].isoformat(), str(world["root"] / "b")]
+    subprocess.run(args, check=True, cwd=Path(__file__).parents[2])
 
 
 def test_network_in_numpy_matches_pytorch(world: dict) -> None:

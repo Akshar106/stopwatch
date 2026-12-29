@@ -22,7 +22,13 @@ class S3BlobStore:
         self.bucket = bucket
         self.prefix = prefix.strip("/") + "/" if prefix.strip("/") else ""
         self.client = client or boto3.client(
-            "s3", config=Config(retries={"max_attempts": 3, "mode": "standard"}, connect_timeout=3, read_timeout=10)
+            "s3",
+            config=Config(
+                retries={"max_attempts": 3, "mode": "standard"},
+                connect_timeout=3,
+                read_timeout=10,
+                max_pool_connections=16,  # forecast/lake.py downloads with 16 threads
+            ),
         )
 
     def _key(self, key: str) -> str:

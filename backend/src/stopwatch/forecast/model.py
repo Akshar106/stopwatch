@@ -45,6 +45,20 @@ def keep_current_delay(cols: Columns) -> Floats:
     )
 
 
+def late_stays_late(cols: Columns) -> Floats:
+    """Tougher baseline: a late trip stays late, an early one waits and is on time again."""
+    return np.maximum(keep_current_delay(cols), 0.0)
+
+
+def only_seen_at_first_stop(cols: Columns) -> NDArray[np.bool_]:
+    return np.asarray(as_float(cols["stop_sequence"]) - as_float(cols["trip_stops_to_go"]) <= 1)
+
+
+def best_rule(cols: Columns) -> Floats:
+    """Toughest baseline: late_stays_late while a vehicle waits at its first stop, keep_current_delay once it moves."""
+    return np.where(only_seen_at_first_stop(cols), late_stays_late(cols), keep_current_delay(cols))
+
+
 def base_forecast(cols: Columns, variant: Variant) -> Floats:
     current = keep_current_delay(cols)
     if variant == "independent":
