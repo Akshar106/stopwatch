@@ -2,10 +2,10 @@
 
 *Last updated 2026-10-18. Normative source: [contracts.md](contracts.md) §2–4. If this page and `contracts.md` disagree, `contracts.md` wins; please open an issue.*
 
-Stopwatch has two interfaces:
+LateBy has two interfaces:
 
 1. **Published data** (`/data/v1/…`): static JSON files rebuilt once a day and served from the CDN. No key, no account. This is the interface for developers, researchers and journalists.
-2. **Dynamic API** (`/api/v1/…`): sign-in, saved commutes, account export and deletion. It exists for the Stopwatch web app (same origin, cookie sessions) and is documented here for transparency and contributors; it is not a general-purpose public API.
+2. **Dynamic API** (`/api/v1/…`): sign-in, saved commutes, account export and deletion. It exists for the LateBy web app (same origin, cookie sessions) and is documented here for transparency and contributors; it is not a general-purpose public API.
 
 All times are ISO-8601 in UTC unless noted. Service dates (`YYYY-MM-DD`) and clock hours are in the agency's local time zone (`America/New_York` for MBTA). How the numbers are computed is explained in the [methodology](methodology.md).
 
@@ -31,7 +31,7 @@ All times are ISO-8601 in UTC unless noted. Service dates (`YYYY-MM-DD`) and clo
 
 **Stability.** Files carry `schema_version: 1` in the manifest. Within `/data/v1`, fields may be **added** but not removed or changed in meaning. A breaking change gets a new prefix (`/data/v2`) and both are published in parallel for a transition period.
 
-**Terms.** The underlying feed data comes from the MBTA under the [MBTA Developers License Agreement](https://www.mbta.com/developers). Stopwatch figures are independent, unofficial estimates. If you republish them, say so and link to the methodology. Please cache files rather than polling: they change once a day.
+**Terms.** The underlying feed data comes from the MBTA under the [MBTA Developers License Agreement](https://www.mbta.com/developers). LateBy figures are independent, unofficial estimates. If you republish them, say so and link to the methodology. Please cache files rather than polling: they change once a day.
 
 **Shared types**
 
@@ -78,7 +78,7 @@ Statistics are `null` when `n < min_samples` (8 by default).
 }
 ```
 
-- `live_api: "mbta-v3"` means a browser may call `https://api-v3.mbta.com` directly for live predictions (that is what the Stopwatch "right now" panel does).
+- `live_api: "mbta-v3"` means a browser may call `https://api-v3.mbta.com` directly for live predictions (that is what the LateBy "right now" panel does).
 - `histogram_edges_s` has 6 edges, so every `hist` array has 7 buckets: `< -60`, `-60…60`, `60…180`, `180…300`, `300…600`, `600…1200`, `≥ 1200` seconds.
 
 ### Stops
@@ -299,7 +299,7 @@ interface AskResponse {
 
 `POST /commutes` validates that the route serves that stop in that direction; otherwise `422`.
 
-**Ask Stopwatch** *(should)* answers only from published data, through a fixed set of read-only tools ([05 §6](05-security-reliability.md#6-the-ask-feature-should-llm-specific-controls)). It calls Groq's OpenAI-compatible chat completions API with tool calling; the model defaults to `openai/gpt-oss-120b` and is configurable with `ASK_MODEL`. Spending is capped at **$1 per month** across all users (tracked in `ask_usage`); at the cap, or when the answer cannot be grounded in tool results, the response has `answer: null`, `fallback: true` and a `reason`, and the app shows a guided form instead.
+**Ask LateBy** *(should)* answers only from published data, through a fixed set of read-only tools ([05 §6](05-security-reliability.md#6-the-ask-feature-should-llm-specific-controls)). It calls Groq's OpenAI-compatible chat completions API with tool calling; the model defaults to `openai/gpt-oss-120b` and is configurable with `ASK_MODEL`. Spending is capped at **$1 per month** across all users (tracked in `ask_usage`); at the cap, or when the answer cannot be grounded in tool results, the response has `answer: null`, `fallback: true` and a `reason`, and the app shows a guided form instead.
 
 ### Example: save a commute
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 
-const SITE = "Stopwatch";
+const SITE = "LateBy";
 
 /** Sets document.title; the route-change focus handler announces the page's <h1>. */
 export function usePageTitle(title: string | null | undefined): void {

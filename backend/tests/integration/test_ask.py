@@ -1,4 +1,4 @@
-"""Ask Stopwatch with a fake model client (no API calls, no cost) over really published fixture data."""
+"""Ask LateBy with a fake model client (no API calls, no cost) over really published fixture data."""
 
 from __future__ import annotations
 

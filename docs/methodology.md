@@ -1,8 +1,8 @@
-# Methodology: how Stopwatch measures reliability
+# Methodology: how LateBy measures reliability
 
 *Last updated 2026-10-18. Applies to MBTA bus, subway and light rail.*
 
-> **Stopwatch publishes independent, unofficial estimates.** They are computed from the MBTA's public real-time feeds, not from the MBTA's own performance records, and they can differ from official figures. Where official data exists (subway), we compare against it and publish the error.
+> **LateBy publishes independent, unofficial estimates.** They are computed from the MBTA's public real-time feeds, not from the MBTA's own performance records, and they can differ from official figures. Where official data exists (subway), we compare against it and publish the error.
 
 This page explains where every number on a stop or route page comes from, what it means, and where it can go wrong. The engineering detail behind it is in [04 §7](04-architecture.md#7-core-algorithm-arrival-inference) and [feed notes](feed-notes.md).
 
@@ -14,7 +14,7 @@ The MBTA publishes a live feed of **predictions**: for each bus or train trip in
 - **There is no "how late" field.** The feed's `delay` fields were absent in every snapshot we checked. Lateness has to be computed by comparing our estimate with the published schedule.
 - **Vehicle positions are a separate feed.** Each bus or train reports where it is and whether it is stopped at a stop, typically 5–10 seconds old.
 
-Stopwatch reads both feeds **once a minute**, all day, every day ([ADR-003](adr/0003-poll-feeds-every-60-seconds.md)).
+LateBy reads both feeds **once a minute**, all day, every day ([ADR-003](adr/0003-poll-feeds-every-60-seconds.md)).
 
 ## 2. Inferring arrivals from disappearing predictions
 
@@ -113,7 +113,7 @@ Long gaps count more than short ones because more riders arrive during them. **E
 - Actual headways (same six buses, bunched in pairs): 4, 16, 6, 14, 2, 18. Σh = 60, Σh² = 16 + 256 + 36 + 196 + 4 + 324 = 832. Average actual wait = 832 / 120 = **6.9 min**.
 - **EWT = 6.9 − 5.0 ≈ 1.9 min.** Every bus "ran", yet the average rider waited almost 2 minutes longer than promised.
 
-Stopwatch shows EWT only for stop-hours whose median scheduled headway is **12 minutes or less**. Headways come from consecutive estimated arrivals of the same route and direction at the stop; a canceled trip lengthens the actual headway, which EWT correctly counts against the service.
+LateBy shows EWT only for stop-hours whose median scheduled headway is **12 minutes or less**. Headways come from consecutive estimated arrivals of the same route and direction at the stop; a canceled trip lengthens the actual headway, which EWT correctly counts against the service.
 
 ## 7. Coverage
 

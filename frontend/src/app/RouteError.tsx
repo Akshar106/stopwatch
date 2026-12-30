@@ -9,7 +9,7 @@ export function RouteError() {
   let message = "An unexpected error occurred while showing this page.";
   if (isRouteErrorResponse(error)) message = `${error.status} ${error.statusText}`;
   else if (chunkFailed)
-    message = "A new version of Stopwatch was deployed. Reload the page to continue.";
+    message = "A new version of LateBy was deployed. Reload the page to continue.";
 
   return (
     <div className="notice notice-error" role="alert">

@@ -1,4 +1,4 @@
-"""Response models for "Ask Stopwatch" (docs/contracts.md §4)."""
+"""Response models for "Ask LateBy" (docs/contracts.md §4)."""
 
 from __future__ import annotations
 

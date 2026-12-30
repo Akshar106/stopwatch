@@ -40,7 +40,7 @@ export default function HealthPage() {
     <>
       <h1>Data health</h1>
       <p className="muted">
-        Stopwatch collects each agency’s real-time feed every minute. This page shows whether
+        LateBy collects each agency’s real-time feed every minute. This page shows whether
         collection is working, how much of the schedule we actually observed, and where the gaps are
         — so you can judge how far to trust the numbers.
       </p>

@@ -42,10 +42,10 @@ test("search → stop page → heatmap and cell details", async ({ page, mocks }
   await page.getByText("% on time", { exact: true }).click();
   await expect(page.getByTestId("cell-wkd-8")).toHaveText(/\d+%/);
 
-  // Live panel: browser → MBTA directly (mocked), never Stopwatch servers.
+  // Live panel: browser → MBTA directly (mocked), never LateBy servers.
   const live = page.getByRole("region", { name: "Right now" });
   await expect(live.getByRole("cell", { name: "Canceled" })).toBeVisible();
-  // Anonymous browsing makes no calls to the Stopwatch API at all.
+  // Anonymous browsing makes no calls to the LateBy API at all.
   expect(mocks.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/"))).toEqual([]);
 });
 
@@ -75,7 +75,7 @@ test("station search groups platforms and the route page compares stops", async 
   await expectChartDrawn(page.getByRole("figure", { name: "Route-level reliability by week" }));
   await expect(page.getByRole("img", { name: /of scheduled trips observed/ })).toBeVisible();
 
-  // Live predictions were requested from the MBTA, not from Stopwatch.
+  // Live predictions were requested from the MBTA, not from LateBy.
   expect(mocks.requests.some((r) => r.url.startsWith("https://api-v3.mbta.com/predictions"))).toBe(
     true,
   );

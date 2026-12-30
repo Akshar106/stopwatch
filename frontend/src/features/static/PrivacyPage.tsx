@@ -9,15 +9,15 @@ export default function PrivacyPage() {
       <p className="eyebrow">Privacy</p>
       <h1>Privacy, in plain language</h1>
       <p>
-        You can use Stopwatch without an account, and nothing about your browsing is tracked. There
-        are no analytics tools, ads or third-party trackers.
+        You can use LateBy without an account, and nothing about your browsing is tracked. There are
+        no analytics tools, ads or third-party trackers.
       </p>
 
       <h2>Your location stays on your device</h2>
       <p>
         “Near me” asks your browser for your location and works out the nearest stops right on your
         phone or computer, using the stop list it already downloaded. Your location is never sent to
-        Stopwatch or anyone else.
+        LateBy or anyone else.
       </p>
 
       <h2>Live arrivals</h2>
@@ -71,8 +71,8 @@ export default function PrivacyPage() {
         cookie is the one that keeps you signed in, so there’s no cookie banner.
       </p>
       <p>
-        Demo accounts are deleted automatically after 24 hours. Questions you type into Ask
-        Stopwatch are not stored and are never sent with your identity.
+        Demo accounts are deleted automatically after 24 hours. Questions you type into Ask LateBy
+        are not stored and are never sent with your identity.
       </p>
 
       <h2>Your rights</h2>
@@ -84,7 +84,7 @@ export default function PrivacyPage() {
 
       <h2>Unofficial estimates</h2>
       <p>
-        Stopwatch is an independent project and is not affiliated with any transit agency. See the{" "}
+        LateBy is an independent project and is not affiliated with any transit agency. See the{" "}
         <Link to="/about/methodology">methodology</Link> for how the numbers are produced.
       </p>
     </article>

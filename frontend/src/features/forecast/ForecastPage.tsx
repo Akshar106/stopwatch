@@ -27,9 +27,9 @@ export default function ForecastPage() {
     <>
       <h1>Delay forecasts</h1>
       <p className="muted">
-        Stopwatch predicts how late each bus and train will be 10, 20 and 30 minutes before it
-        arrives. Every night it checks those predictions against what actually happened, next to the
-        MBTA’s own prediction from the same moment.
+        LateBy predicts how late each bus and train will be 10, 20 and 30 minutes before it arrives.
+        Every night it checks those predictions against what actually happened, next to the MBTA’s
+        own prediction from the same moment.
       </p>
       {manifest.isPending && <Skeleton height="54rem" label="Loading forecast results…" />}
       {manifest.error && (
@@ -95,7 +95,7 @@ function Results({ report }: { report: ForecastReport }) {
         </p>
         <dl className="stat-grid">
           <div className="stat">
-            <dt>Stopwatch, average error</dt>
+            <dt>LateBy, average error</dt>
             <dd>
               {seconds(recent.mae_s)}
               <span className="sub">{formatPct(recent.within_60s_pct)} within a minute</span>
@@ -139,7 +139,7 @@ function Results({ report }: { report: ForecastReport }) {
           <thead>
             <tr>
               <th scope="col">Made</th>
-              <th scope="col">Stopwatch</th>
+              <th scope="col">LateBy</th>
               <th scope="col">MBTA</th>
               <th scope="col">Simple guess</th>
             </tr>
@@ -168,7 +168,7 @@ function Results({ report }: { report: ForecastReport }) {
               <thead>
                 <tr>
                   <th scope="col">Service date</th>
-                  <th scope="col">Stopwatch</th>
+                  <th scope="col">LateBy</th>
                   <th scope="col">MBTA</th>
                   <th scope="col">Forecasts</th>
                 </tr>

@@ -43,7 +43,7 @@ test("demo sign-in → create a commute → personal summary → delete", async 
   expect(create?.headers["idempotency-key"]).toMatch(/[0-9a-f-]{20,}/);
 
   // The home page shows the same commute.
-  await page.getByRole("link", { name: "Stopwatch" }).click();
+  await page.getByRole("link", { name: "LateBy" }).click();
   await expect(page.getByRole("heading", { name: "Your commutes" })).toBeVisible();
   await expect(page.getByRole("article", { name: "Morning to work" })).toBeVisible();
 

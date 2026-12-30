@@ -1,6 +1,6 @@
 /**
  * Live predictions straight from the MBTA V3 API (JSON:API), called by the browser.
- * Stopwatch servers are never involved (US-4). Unkeyed access is limited to ~20 requests
+ * LateBy servers are never involved (US-4). Unkeyed access is limited to ~20 requests
  * per minute per IP, so callers poll at 30 s and back off on 429.
  */
 

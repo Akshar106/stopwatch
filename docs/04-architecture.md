@@ -43,7 +43,7 @@ flowchart LR
   rider["Rider / advocate<br/>(browser, mobile web)"]
   dev["Developer<br/>(public JSON)"]
   op["Operator<br/>(you)"]
-  subgraph stopwatch["Stopwatch (AWS + Neon)"]
+  subgraph stopwatch["LateBy (AWS + Neon)"]
     app["Web app + API + data pipeline"]
   end
   mbtaRT["MBTA GTFS-Realtime feeds<br/>cdn.mbta.com/realtime/*.pb"]

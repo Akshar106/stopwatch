@@ -3,11 +3,11 @@ import type { ForecastDay } from "../../lib/types";
 import { usePlot } from "./usePlot";
 
 const SERIES = [
-  { key: "mae_s", label: "Stopwatch", color: "#2f7fd6" },
+  { key: "mae_s", label: "LateBy", color: "#2f7fd6" },
   { key: "agency_mae_s", label: "MBTA", color: "#d4542a" },
 ] as const;
 
-/** Average forecast error per service day: Stopwatch against the MBTA, on the same arrivals. */
+/** Average forecast error per service day: LateBy against the MBTA, on the same arrivals. */
 export default function ForecastErrorChart({ days }: { days: ForecastDay[] }) {
   const ref = usePlot(
     (width) => {
@@ -23,7 +23,7 @@ export default function ForecastErrorChart({ days }: { days: ForecastDay[] }) {
         width,
         height: 220,
         marginLeft: 44,
-        ariaLabel: "Average forecast error per day in seconds, Stopwatch and MBTA",
+        ariaLabel: "Average forecast error per day in seconds, LateBy and MBTA",
         style: { fontSize: "12px", background: "transparent" },
         x: {
           type: "utc",

@@ -6,7 +6,7 @@
 
 ## Context
 
-Every Stopwatch function needs the public internet or public AWS endpoints:
+Every LateBy function needs the public internet or public AWS endpoints:
 
 - `ingest-tick` and `schedule-import` fetch `cdn.mbta.com`.
 - `api` calls Google's token and JWKS endpoints, and Neon over TLS.
@@ -55,6 +55,6 @@ There is no database inside AWS to protect with network isolation: Neon is a hos
 
 ## Revisit when
 
-- Stopwatch stores more sensitive data than saved commutes (for example precise locations or payment data).
+- LateBy stores more sensitive data than saved commutes (for example precise locations or payment data).
 - The database moves into AWS (RDS/Aurora) or Neon private networking becomes affordable.
 - The budget grows to the point where ≈ $32/month for a NAT gateway is acceptable.

@@ -1,4 +1,4 @@
-# Stopwatch — run `make help` for targets. Targets are split by area in mk/*.mk.
+# LateBy — run `make help` for targets. Targets are split by area in mk/*.mk.
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))

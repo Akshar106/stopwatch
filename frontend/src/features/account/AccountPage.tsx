@@ -27,7 +27,7 @@ export default function AccountPage() {
           of the deletion is kept for up to a year, and backups age out within 30 days.
         </p>
         <Link to="/" className="btn btn-primary">
-          Back to Stopwatch
+          Back to LateBy
         </Link>
       </div>
     );
@@ -124,7 +124,7 @@ function Account({ me, onDeleted }: { me: MeResponse; onDeleted: () => void }) {
               )}
               {features.ask && (
                 <li>
-                  <strong>Ask Stopwatch</strong> uses a paid language model with a strict monthly
+                  <strong>Ask LateBy</strong> uses a paid language model with a strict monthly
                   budget, reserved for signed-in riders.
                 </li>
               )}

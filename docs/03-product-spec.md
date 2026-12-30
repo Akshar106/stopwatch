@@ -1,6 +1,6 @@
-# 03 — Product Spec: Stopwatch
+# 03 — Product Spec: LateBy
 
-*Phase 3 (design) · 2026-10-18 · "Stopwatch" is a working name*
+*Phase 3 (design) · 2026-10-18 · Built under the working name "Stopwatch", which the code still uses*
 
 ## 1. Problem
 
@@ -25,7 +25,7 @@ Transit agencies publish real-time predictions, but **those predictions disappea
 
 So the data a rider needs exists, but it is gone within about a minute unless someone captures it.
 
-**Existing work.** [TransitMatters](https://transitmatters.org/blog/2020/8/3/rolling-out-our-data-dashboard) covers Boston subway travel times. MBTA publishes official rapid-transit arrival data ([LAMP](https://www.mbta.com/developers/mbta-performance-data)) and monthly datasets. Neither gives riders a stop-level, hour-by-hour view of *bus* reliability with personal tracking. Stopwatch uses the official data as **ground truth to validate its own estimates**, not as a competitor.
+**Existing work.** [TransitMatters](https://transitmatters.org/blog/2020/8/3/rolling-out-our-data-dashboard) covers Boston subway travel times. MBTA publishes official rapid-transit arrival data ([LAMP](https://www.mbta.com/developers/mbta-performance-data)) and monthly datasets. Neither gives riders a stop-level, hour-by-hour view of *bus* reliability with personal tracking. LateBy uses the official data as **ground truth to validate its own estimates**, not as a competitor.
 
 ## 2. Users
 
@@ -53,7 +53,7 @@ So the data a rider needs exists, but it is gone within about a minute unless so
 | US-1 | As a rider, I can find a stop by name so I can see its reliability. | Typing 2+ characters returns matching stops in < 100 ms (client-side index); results show the routes serving each stop; works with keyboard and screen reader. |
 | US-2 | As a rider, I can find stops near me without my location leaving my phone. | The "near me" button uses browser geolocation; nearest stops are computed **in the browser** from the static stop index; no coordinates are sent to any server (verified by a test of network requests). |
 | US-3 | As a rider, I can see how late a route runs at my stop by day type and hour. | The heatmap shows median delay, % on time (−1 to +5 min, configurable) and 90th-percentile delay; cells with fewer than 8 observations show "not enough data"; methodology is one click away. |
-| US-4 | As a rider, I can see live predictions for my stop. | The browser fetches the MBTA v3 API directly (CORS allowed, 20 requests/min per IP unkeyed); this degrades gracefully to "live data unavailable"; Stopwatch servers are not called. |
+| US-4 | As a rider, I can see live predictions for my stop. | The browser fetches the MBTA v3 API directly (CORS allowed, 20 requests/min per IP unkeyed); this degrades gracefully to "live data unavailable"; LateBy servers are not called. |
 | US-5 | As a rider on a frequent route, I can see how long I *actually* wait compared with the schedule. | For hours where scheduled headway is ≤ 12 min, show excess wait time; a tooltip explains it. |
 | US-6 | As a rider, I can sign in with Google. | OIDC authorization code + PKCE; the session cookie is HttpOnly, Secure, SameSite; no passwords are stored. |
 | US-7 | As a visitor, I can try a temporary demo account without Google. | One click creates an isolated demo user that expires in 24 h; limited to 3 commutes; rate-limited per IP; never shares data with other visitors. |
@@ -105,7 +105,7 @@ These are written down up front because they're where a transit analysis can qui
 
 ### Should
 - Web Push delay and cancellation alerts for saved commutes.
-- "Ask Stopwatch" plain-English questions, with evals and a hard monthly cost cap.
+- "Ask LateBy" plain-English questions, with evals and a hard monthly cost cap.
 - A second agency (SEPTA or NYC subway, both confirmed keyless) to prove the multi-agency abstraction.
 - Inference validation job against MBTA LAMP, with the error published on the methodology page.
 

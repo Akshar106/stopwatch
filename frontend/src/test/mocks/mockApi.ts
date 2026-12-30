@@ -404,8 +404,7 @@ export class MockApi {
   }
 
   private ask(body: unknown): MockResponse {
-    if (!this.opts.features.ask)
-      return problem(503, "ask-disabled", "Ask Stopwatch is unavailable.");
+    if (!this.opts.features.ask) return problem(503, "ask-disabled", "Ask LateBy is unavailable.");
     if (this.user!.is_demo)
       return problem(403, "demo-restricted", "Sign in with Google to use this feature.");
     const raw = (body as { question?: unknown } | null)?.question;

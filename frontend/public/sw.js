@@ -1,4 +1,4 @@
-/* Stopwatch service worker: Web Push delay/cancellation alerts only (no caching).
+/* LateBy service worker: Web Push delay/cancellation alerts only (no caching).
  * Registered from the account page when the user opts in to alerts.
  * Payload (from the notify job): {"title": string, "body": string, "url": string}. */
 "use strict";
@@ -32,8 +32,7 @@ self.addEventListener("push", (event) => {
   } catch {
     payload = { body: event.data ? event.data.text() : "" };
   }
-  const title =
-    typeof payload.title === "string" && payload.title ? payload.title : "Stopwatch alert";
+  const title = typeof payload.title === "string" && payload.title ? payload.title : "LateBy alert";
   const body = typeof payload.body === "string" ? payload.body : "";
   const url = safeUrl(payload.url);
   event.waitUntil(

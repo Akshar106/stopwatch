@@ -168,4 +168,4 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(
         AskQuotaExceededError, _simple(429, "ask-quota", "You've used today's questions; try again tomorrow.")
     )
-    app.add_exception_handler(AskDisabledError, _simple(503, "ask-disabled", "Ask Stopwatch is unavailable."))
+    app.add_exception_handler(AskDisabledError, _simple(503, "ask-disabled", "Ask LateBy is unavailable."))

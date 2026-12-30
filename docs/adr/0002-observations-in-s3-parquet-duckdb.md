@@ -6,7 +6,7 @@
 
 ## Context
 
-Stopwatch stores two very different kinds of data.
+LateBy stores two very different kinds of data.
 
 **Observations** come from the MBTA feed every minute. One TripUpdates snapshot decoded on 2026-10-18 held 1,357 trip updates and 23,149 stop-level predictions, and roughly 300–350 predicted stops dropped out of the feed per minute on that Sunday afternoon, each a candidate arrival event: on the order of 500k a day ([03 §1](../03-product-spec.md#1-problem), [feed notes](../feed-notes.md)). They are append-only, written every minute, read in bulk once a day, and scanned column-wise (group by route, stop, hour). Planned volumes:
 

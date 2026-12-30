@@ -187,7 +187,7 @@ async function send<T>(
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new ApiError(0, null, null, "Can't reach Stopwatch right now. Check your connection.");
+    throw new ApiError(0, null, null, "Can't reach LateBy right now. Check your connection.");
   }
 
   const body = await parseBody(res);
@@ -238,7 +238,7 @@ export function errorMessage(err: unknown, fallback = "Something went wrong."): 
     if (err.slug === "demo-restricted")
       return "That isn't available for demo accounts. Sign in with Google to use it.";
     if (err.slug === "feature-disabled") return "That feature is turned off on this server.";
-    if (err.status >= 500) return "Stopwatch had a problem on its side. Please try again.";
+    if (err.status >= 500) return "LateBy had a problem on its side. Please try again.";
     return err.message || fallback;
   }
   if (err instanceof Error && err.message) return err.message;
