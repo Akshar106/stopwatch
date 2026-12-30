@@ -1,4 +1,4 @@
-"""Ask Stopwatch: plain-English questions answered from published data (docs/05 §6).
+"""Ask LateBy: plain-English questions answered from published data (docs/05 §6).
 
 The question text is never logged or stored here; quota and $-cap enforcement live in the ask service.
 """

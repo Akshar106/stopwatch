@@ -25,7 +25,7 @@ dependencies = [
 jobs = ["duckdb>=1.1"]
 # Web Push delivery (notify job).
 alerts = ["pywebpush>=2.0"]
-# "Ask Stopwatch" LLM feature.
+# "Ask LateBy" LLM feature.
 ask = ["groq>=0.30"]
 # Delay model scoring (forecast container image; see forecast.Dockerfile).
 forecast = ["duckdb>=1.1", "lightgbm>=4.5", "numpy>=2.1"]

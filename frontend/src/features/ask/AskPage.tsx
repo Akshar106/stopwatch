@@ -12,11 +12,11 @@ import styles from "./AskPage.module.css";
 const MAX = 300;
 
 const REASONS: Record<string, string> = {
-  disabled: "Ask Stopwatch is turned off right now.",
-  cap_reached: "Ask Stopwatch has reached its budget for this month.",
+  disabled: "Ask LateBy is turned off right now.",
+  cap_reached: "Ask LateBy has reached its budget for this month.",
   ungrounded:
     "We couldn’t back an answer with published numbers, so here’s the guided lookup instead.",
-  refused: "That question is outside what Stopwatch can answer from transit reliability data.",
+  refused: "That question is outside what LateBy can answer from transit reliability data.",
   error: "Something went wrong answering that question.",
 };
 
@@ -26,7 +26,7 @@ function isInternal(href: string): boolean {
 }
 
 export default function AskPage() {
-  usePageTitle("Ask Stopwatch");
+  usePageTitle("Ask LateBy");
   const { me, isLoading } = useSession();
   const { config, isLoading: configLoading } = useConfig();
   const enabled = me ? me.features.ask : config.features.ask;
@@ -36,7 +36,7 @@ export default function AskPage() {
   let unavailable: React.ReactNode = null;
   if (!enabled)
     unavailable = (
-      <p>Ask Stopwatch isn’t enabled on this server. You can still look things up below.</p>
+      <p>Ask LateBy isn’t enabled on this server. You can still look things up below.</p>
     );
   else if (!me)
     unavailable = (
@@ -55,7 +55,7 @@ export default function AskPage() {
 
   return (
     <div className={styles.page}>
-      <h1>Ask Stopwatch</h1>
+      <h1>Ask LateBy</h1>
       <p className="muted">
         Questions are answered only from published reliability data, with the numbers shown so you
         can check them.

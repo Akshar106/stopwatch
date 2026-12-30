@@ -1,6 +1,6 @@
 # Infrastructure
 
-Terraform (≥ 1.11, AWS provider) for Stopwatch on AWS us-east-1. Nothing here runs until you apply it, and every environment can be removed again with one command.
+Terraform (≥ 1.11, AWS provider) for LateBy on AWS us-east-1. Nothing here runs until you apply it, and every environment can be removed again with one command.
 
 ```text
 bootstrap/        one-time: Terraform state bucket + GitHub OIDC deploy roles (never destroyed by `make down`)

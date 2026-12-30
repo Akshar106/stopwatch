@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Stopwatch web app: stop-level transit reliability for riders.",
+  "description": "LateBy web app: transit delay forecasts and on-time history for riders.",
   "engines": {
     "node": ">=22"
   },

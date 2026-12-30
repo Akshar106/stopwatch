@@ -6,7 +6,7 @@
 
 ## Context
 
-The MBTA TripUpdates feed contains only **future** predictions; a stop's prediction disappears once the vehicle has served it. Stopwatch infers arrivals by diffing consecutive snapshots ([04 §7](../04-architecture.md#7-core-algorithm-arrival-inference)), so the polling interval bounds how precisely an arrival can be placed in time.
+The MBTA TripUpdates feed contains only **future** predictions; a stop's prediction disappears once the vehicle has served it. LateBy infers arrivals by diffing consecutive snapshots ([04 §7](../04-architecture.md#7-core-algorithm-arrival-inference)), so the polling interval bounds how precisely an arrival can be placed in time.
 
 Facts measured on 2026-10-18 (16:33–16:40 ET, 8 fetches about a minute apart; details in [feed notes](../feed-notes.md)):
 

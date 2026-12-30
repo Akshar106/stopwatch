@@ -1,4 +1,4 @@
-"""Ask Stopwatch eval harness (docs/05 §6).
+"""Ask LateBy eval harness (docs/05 §6).
 
 Scores the first tool call against the labeled expectation, checks grounding, and checks that out-of-scope
 questions get no tool calls and no numbers. Every live run costs money, so it stops at --max-cost.

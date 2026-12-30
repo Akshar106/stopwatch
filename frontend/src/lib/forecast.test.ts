@@ -11,8 +11,8 @@ const errors = (mae_s: number | null, agency_mae_s: number | null) => ({
 
 describe("verdict", () => {
   it("says who was closer, including when it wasn't us", () => {
-    expect(verdict(errors(80, 100))).toBe("Stopwatch's error was 20% smaller than the MBTA's.");
-    expect(verdict(errors(110, 100))).toBe("Stopwatch's error was 10% larger than the MBTA's.");
+    expect(verdict(errors(80, 100))).toBe("LateBy's error was 20% smaller than the MBTA's.");
+    expect(verdict(errors(110, 100))).toBe("LateBy's error was 10% larger than the MBTA's.");
   });
   it("calls a small difference a tie", () => {
     expect(verdict(errors(99, 100))).toContain("about equally accurate");

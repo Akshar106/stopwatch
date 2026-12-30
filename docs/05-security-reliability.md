@@ -102,7 +102,7 @@ Every arrow that crosses a boundary has controls: validation, authentication, le
 
 These are mapped by risk name from the OWASP Top 10 and the OWASP API Security Top 10 (2023).
 
-| Risk | How Stopwatch is exposed | Control | Verified by |
+| Risk | How LateBy is exposed | Control | Verified by |
 |---|---|---|---|
 | Broken (object-level) access control | `/commutes/{id}` IDs | Owner-scoped repositories; 404 on mismatch; UUIDv4 IDs | Authorization matrix tests |
 | Broken authentication | Login, sessions, demo | OIDC + PKCE; hashed session tokens; rotation; `__Host-` cookie | Unit tests for token validation (bad iss, aud, nonce, expiry); cookie-flag tests |

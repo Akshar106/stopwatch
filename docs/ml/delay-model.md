@@ -2,7 +2,7 @@
 
 **Goal:** 10, 20 and 30 minutes before a bus or train arrives, predict how late it will be, and compare honestly with the MBTA's own prediction from the same moment.
 
-**Status:** built and tested on a simulated network. No results on real MBTA data yet; this page will carry them once the model has been trained and has run live.
+**Status:** live since December 29, 2026. On its test week (December 22–28) the average error was 129 s, against 167 s for the best simple rule. On its first, partial live day it was 151 s, against 125 s for the MBTA. The model learned from `backfill` rows, so it does not use the MBTA's forecast yet.
 
 ## How it fits together
 

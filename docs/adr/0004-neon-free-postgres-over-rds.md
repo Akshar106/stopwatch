@@ -6,7 +6,7 @@
 
 ## Context
 
-Stopwatch needs a relational database for users, sessions, saved commutes, idempotency keys, rate-limit counters, the audit log, the transit catalog and `route_daily_metrics` (< 100 MB). Relational SQL is also a named skill in the market data behind the project (11 of 18 companies, 02).
+LateBy needs a relational database for users, sessions, saved commutes, idempotency keys, rate-limit counters, the audit log, the transit catalog and `route_daily_metrics` (< 100 MB). Relational SQL is also a named skill in the market data behind the project (11 of 18 companies, 02).
 
 Traffic is low and bursty: user requests during the day, `schedule-import` at 03:30 ET, `daily-rollup` at 04:15 ET, `maintenance` at 05:00 ET. For most of the day nothing touches the database, so a database billed per hour is paying for idle time.
 

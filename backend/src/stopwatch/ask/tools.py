@@ -1,4 +1,4 @@
-"""Read-only tools for "Ask Stopwatch". They read *published* JSON only: no SQL, no user data, no writes.
+"""Read-only tools for "Ask LateBy". They read *published* JSON only: no SQL, no user data, no writes.
 
 Every numeric result is returned both in seconds and in minutes (rounded) so the model can quote numbers
 verbatim; the grounding check (grounding.py) then verifies the answer only uses numbers that appear here.

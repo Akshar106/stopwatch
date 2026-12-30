@@ -12,10 +12,10 @@ export function verdict(e: ForecastErrors): string {
     return "There aren't enough graded forecasts to compare yet.";
   }
   const pct = Math.round((100 * Math.abs(e.agency_mae_s - e.mae_s)) / e.agency_mae_s);
-  if (pct < 2) return "Stopwatch and the MBTA were about equally accurate.";
+  if (pct < 2) return "LateBy and the MBTA were about equally accurate.";
   return e.mae_s < e.agency_mae_s
-    ? `Stopwatch's error was ${pct}% smaller than the MBTA's.`
-    : `Stopwatch's error was ${pct}% larger than the MBTA's.`;
+    ? `LateBy's error was ${pct}% smaller than the MBTA's.`
+    : `LateBy's error was ${pct}% larger than the MBTA's.`;
 }
 
 const INPUT_NAMES: Record<string, string> = {

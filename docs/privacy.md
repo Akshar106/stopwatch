@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Effective 2026-10-18. Stopwatch is a personal, non-commercial project. Contact: **[privacy contact email — to be added before launch]**.*
+*Effective 2026-10-18. LateBy is a personal, non-commercial project. Contact: **[privacy contact email — to be added before launch]**.*
 
 The short version:
 
@@ -19,7 +19,7 @@ The short version:
 | Sign-in sessions: a hashed session token, the first part of your IP address (/24 for IPv4, /48 for IPv6), your browser's user-agent string | To keep you signed in and to spot misuse of your account | Personal | 30 days at most (24 hours for demo accounts); expired sessions are deleted daily | Our systems |
 | Security audit log: your account's internal ID (not your email), what action happened (for example "signed in", "deleted a commute"), whether it succeeded, the first part of your IP address | To investigate security problems and abuse | Pseudonymous | 365 days | The operator |
 | Push notification subscription *(only if you turn on alerts)* | To send you delay alerts | Personal | Until you turn alerts off, or your browser tells us the subscription has ended | Our systems |
-| Questions you type into "Ask Stopwatch" *(if that feature is enabled)* | To answer them | May contain whatever you type | Not stored. We keep only a daily count of how many questions you asked and their cost | — |
+| Questions you type into "Ask LateBy" *(if that feature is enabled)* | To answer them | May contain whatever you type | Not stored. We keep only a daily count of how many questions you asked and their cost | — |
 | Your precise location ("near me") | To find stops near you | High | **Never collected.** Your browser computes the nearest stops from a list of all stops it has already downloaded | — |
 
 **Demo accounts** (the "try it without Google" button) hold no email or name. A demo account and everything in it are deleted automatically after 24 hours.
@@ -39,16 +39,16 @@ We do not use analytics, advertising or social-media cookies, pixels or SDKs.
 
 ## Who else is involved
 
-Stopwatch does not sell or share your data. A few services are involved in running it, and some of them see technical information as a result:
+LateBy does not sell or share your data. A few services are involved in running it, and some of them see technical information as a result:
 
 | Service | What they see | Why |
 |---|---|---|
 | **Amazon Web Services** (US, us-east-1) | Everything we store, encrypted at rest; your IP address in web and API request logs | Hosting, storage and processing |
 | **Neon** (hosted PostgreSQL, US) | Account and commute data, encrypted in transit | Database |
-| **Google** | That you are signing in to Stopwatch | Only if you choose "Sign in with Google"; Google's privacy policy applies |
+| **Google** | That you are signing in to LateBy | Only if you choose "Sign in with Google"; Google's privacy policy applies |
 | **MBTA** (`api-v3.mbta.com`) | Your IP address and the stop you are viewing | The "right now" live predictions panel is loaded by **your browser directly from the MBTA**, so our servers are not involved. The MBTA's privacy policy applies |
 | **Your browser's push service** (for example Google, Mozilla or Apple) | The alert message and when it was sent | Only if you turn on alerts |
-| **Groq** (GroqCloud API) *(Ask Stopwatch, if enabled)* | The text of your question, without your name, email or account ID | To generate an answer from Stopwatch's published data |
+| **Groq** (GroqCloud API) *(Ask LateBy, if enabled)* | The text of your question, without your name, email or account ID | To generate an answer from LateBy's published data |
 
 ## Logs
 
@@ -70,7 +70,7 @@ Connections use HTTPS (TLS) everywhere. Session tokens are stored only as one-wa
 
 ## Children
 
-Stopwatch is not aimed at children under 13 and we do not knowingly collect their data. Public pages need no account.
+LateBy is not aimed at children under 13 and we do not knowingly collect their data. Public pages need no account.
 
 ## Changes to this policy
 

@@ -1,4 +1,4 @@
-"""Ask Stopwatch: plain-English questions answered from published reliability data via tool use.
+"""Ask LateBy: plain-English questions answered from published reliability data via tool use.
 
 Model provider: Groq (OpenAI-compatible chat completions with tool calling), default model
 `openai/gpt-oss-120b`. Design (docs/05 §6):

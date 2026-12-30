@@ -15,9 +15,9 @@ export default function MethodologyPage() {
   return (
     <article className={styles.prose}>
       <p className="eyebrow">About</p>
-      <h1>How Stopwatch measures reliability</h1>
+      <h1>How LateBy measures reliability</h1>
       <p className="notice">
-        <strong>Independent, unofficial estimates.</strong> Stopwatch is not affiliated with any
+        <strong>Independent, unofficial estimates.</strong> LateBy is not affiliated with any
         transit agency. These numbers are inferred from public real-time data and may differ from
         official performance reports.
       </p>
@@ -25,10 +25,10 @@ export default function MethodologyPage() {
       <h2 id="inference">Where arrivals come from</h2>
       <p>
         Agencies publish real-time <em>predictions</em>, but a stop’s prediction disappears from the
-        feed as soon as the vehicle has served it. Stopwatch saves the feed every minute and
-        compares consecutive snapshots. When a stop drops out of a trip’s predictions, we record an
-        arrival at the last predicted time — or at the moment a vehicle was reported stopped at that
-        stop, which is more precise.
+        feed as soon as the vehicle has served it. LateBy saves the feed every minute and compares
+        consecutive snapshots. When a stop drops out of a trip’s predictions, we record an arrival
+        at the last predicted time — or at the moment a vehicle was reported stopped at that stop,
+        which is more precise.
       </p>
       <p>
         Each inferred arrival carries a <strong>confidence</strong>: high when the last prediction

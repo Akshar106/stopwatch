@@ -50,7 +50,7 @@ export function Layout() {
         <div className={styles.headerInner}>
           <Link to="/" className={styles.brand}>
             <Logo />
-            <span>Stopwatch</span>
+            <span>LateBy</span>
           </Link>
           <nav aria-label="Main" className={styles.nav}>
             <ul>
@@ -95,7 +95,7 @@ export function Layout() {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <p className={styles.disclaimer}>
-            <strong>Independent, unofficial estimates.</strong> Stopwatch is not affiliated with or
+            <strong>Independent, unofficial estimates.</strong> LateBy is not affiliated with or
             endorsed by any transit agency. Numbers are inferred from public real-time feeds.
           </p>
           <nav aria-label="Footer">
