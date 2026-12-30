@@ -1,151 +1,101 @@
-# Stopwatch
+# LateBy
 
-**Stop-level transit reliability for riders.** Stopwatch captures the MBTA's real-time feed every minute, works out when each bus and train actually reached each stop, and shows how reliable *your* stop is at *your* time, by hour and by day. It is designed to run 24/7 on a scale-to-zero AWS pipeline for under $1/month.
+[![CI](https://github.com/Akshar106/stopwatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Akshar106/stopwatch/actions/workflows/ci.yml)
 
-> Independent, unofficial estimates. Not affiliated with the MBTA.
+**How late will your bus or train be?** LateBy forecasts delays 10, 20 and 30 minutes ahead for Boston's buses and subway (the MBTA), and shows how reliable every stop has been, hour by hour.
 
-**Status (2026-10-19):** live on AWS **staging** at **https://d17jryznsw1c4l.cloudfront.net**, collecting the MBTA feed every minute since 2026-10-19 19:16 UTC. Reliability views fill in as days accumulate (28-day window), and the numbers below are still from local runs. Prod is not deployed.
+It reads the MBTA's live feed every minute, works out when each vehicle really reached each stop, and learns from that history. It has been running on AWS since October 19, 2026.
 
-## What it does
+**[Live site](https://d17jryznsw1c4l.cloudfront.net)** · **[Today's forecast accuracy](https://d17jryznsw1c4l.cloudfront.net/forecast)** · [How it measures](docs/methodology.md) · [How the model works](docs/ml/delay-model.md)
 
-- **Search any stop**, or find stops near you. Location is computed in the browser and never sent anywhere.
-- **Reliability heatmap** by day type × hour: typical (median) and worst-case (p90) delay, % on time (−1 to +5 min), cancellations, and excess wait time on frequent routes. Every cell shows its sample size, and thin cells say "not enough data".
-- **Live panel:** the next arrivals, fetched by the browser straight from the MBTA's public API.
-- **Saved commutes** (Google sign-in or a 24-hour demo account) with a personal summary for your days and time window.
-- *Optional:* **push alerts** when your bus is predicted late or canceled.
-- *Optional:* **Ask Stopwatch**, plain-English questions answered only from computed data via Groq (`openai/gpt-oss-120b`; Groq's free plan works), with a hard monthly spend cap.
-- **Public data-health page:** feed freshness, collection gaps, and daily coverage.
-
-## Screenshots
-
-These are real screenshots, not mockups. They were captured on **2026-10-19** from this repository running locally against the **live MBTA feed** (`npm run screenshots` in `frontend/` reproduces them against any running instance). At capture time Stopwatch had about 2.5 hours of collected data. That is why most heatmap cells say "not enough data" and pages carry a low-confidence banner instead of guessing. The health page also shows the overnight gap while the laptop worker was switched off.
+> Independent and unofficial. Not affiliated with the MBTA.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/home-search.png" alt="Home page with stop search results for Harvard, showing station and bus stops with route badges"><br><sub><b>Search:</b> ~7,400 stops searched in the browser. "Near me" never sends your location anywhere.</sub></td>
-    <td width="50%"><img src="docs/images/route-page.png" alt="Red Line route page with on-time rate, typical and worst-case delay, and per-stop reliability bars"><br><sub><b>Route page:</b> on-time %, typical (median) and worst-case (p90) delay, per-stop bars, and the sample size.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/stop-reliability.png" alt="Stop page heatmap by day type and hour, a selected cell with delay statistics and a histogram, and the live arrivals panel"><br><sub><b>Stop page:</b> day × hour heatmap. The selected cell shows p50/p90, % on time, excess wait time and a delay histogram. Thin cells say "not enough data". Below is the live panel from the MBTA API.</sub></td>
-    <td width="50%"><img src="docs/images/commute-summary.png" alt="Saved commute card with approximate typical and worst-case delay, on-time percentage and number of arrivals"><br><sub><b>Saved commute</b> (demo account): a personal summary computed in the browser from public data, labeled as approximate.</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/data-health.png" alt="Data health page showing operational status, last collection time, feed age, collections in the last hour, gaps and coverage"><br><sub><b>Data health:</b> live collection status, gaps (here, the overnight laptop gap) and daily coverage. It's public so anyone can judge how far to trust the numbers.</sub></td>
-    <td width="50%" align="center"><img src="docs/images/mobile-stop.png" alt="Stop page on a phone-sized screen" width="260"><br><sub><b>Mobile:</b> the same stop page at phone width.</sub></td>
+    <td width="46%"><img src="docs/images/stop-reliability.png" alt="Harvard station, Red Line toward Ashmont: a heatmap of typical delay by hour for weekdays, Saturdays and Sundays, reaching 13 minutes on weekday mornings, next to delay statistics, a histogram and live arrivals"></td>
+    <td width="54%"><img src="docs/images/forecast.png" alt="Delay forecasts page comparing average error: LateBy 151 seconds, MBTA 125 seconds, simple guess 225 seconds"><br><br><img src="docs/images/route-page.png" alt="Red Line page with on-time rate, typical and worst-case delay, and each stop's on-time rate"></td>
   </tr>
 </table>
 
-## Measured so far
+<sub>Real data from the live system, December 30, 2026.</sub>
 
-All numbers are from **one evening of live data (2026-10-18)** on a laptop. Treat them as early, not steady state.
+## Results
 
-| What | Value |
-|---|---|
-| Live ingest ticks (one per minute) | ~100 run, **0 failed**; p50 0.54 s, p95 0.62 s per tick |
-| Arrivals inferred per minute (Sunday evening) | ~240 |
-| Arrivals that join the published schedule (trip + stop sequence) | 96% (the rest are subway trips the MBTA adds on the fly) |
-| Agreement with MBTA's official LAMP subway arrival times | median 0 s, p90 2 s, over 2,811 matched arrivals ¹ |
-| Static schedule import (3.08M stop times → Parquet + Postgres catalog) | ~10 s |
-| Daily rollup for a partial day (26k arrivals → 165 route files) | ~3 s |
-| Initial JS (gzip) | 124.6 KB (budget 200 KB) |
-| Tests | 300 backend (unit, property-based, golden replay, integration, API authorization matrix), 86 frontend unit, 24 Playwright E2E + axe |
-| Estimated AWS cost when deployed | ≈ $0.77/month ([cost model](docs/04-architecture.md#101-cost-estimate-prod-steady-state-after-any-credits)) |
+**The model's error is 23% lower than the best simple rule.** It was tested on 703,000 forecasts from a week it had never seen (December 22–28, 2026):
 
-¹ LAMP is computed by the MBTA from the same real-time feeds. Agreement shows that polling once a minute and inferring arrivals from disappearing predictions loses essentially nothing compared with the agency's own processing. It does **not** independently prove the feed is accurate.
+| Average error, in seconds | LateBy | Best simple rule | Improvement |
+|---|---|---|---|
+| **All forecasts** | **129** | 167 | **23%** |
+| 10 minutes ahead | 102 | 134 | 24% |
+| 20 minutes ahead | 159 | 202 | 21% |
+| 30 minutes ahead | 215 | 269 | 20% |
 
-A real-data finding worth reading: [feed-notes.md](docs/feed-notes.md). About 18% of the MBTA's stop updates are marked SKIPPED, but 86% of those belong to placeholder trips published up to a day ahead. The pipeline only records a skip once it is confirmed.
+The improvement is between 34 and 42 seconds at 95% confidence. You can check these numbers in the [training run](https://github.com/Akshar106/stopwatch/actions/runs/52566808417) that put this model live.
+
+**The MBTA's own predictions are still better.** On the first live day (December 29, a partial day with 280,000 forecasts), LateBy was off by 151 seconds on average and the MBTA by 125. LateBy's model doesn't use the MBTA's predictions yet. They are now being saved, and the next step is a model that learns to correct them.
+
+**The arrival times it learns from are accurate.** For December 21–27, they matched the MBTA's official subway records with a median difference of 0 seconds, and 90% were within 2 seconds, across 172,000 arrivals. Both come from the same live feed, so this checks LateBy's processing, not the feed itself.
+
+## What riders can do
+
+- **Check a stop:** typical and worst-case delay for every hour of a weekday, Saturday or Sunday, over the last 28 days, with the next arrivals.
+- **Compare stops** along a route.
+- **Save a commute** with Google sign-in or a one-click demo account.
+- **See how far to trust it:** public pages show forecast accuracy, gaps in the data and how everything is measured.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  feed["MBTA GTFS-Realtime<br/>(every minute)"] --> ingest["λ ingest-tick<br/>diff snapshots → arrivals"]
-  ingest --> lake[("S3 lake<br/>events, state")]
-  lake --> rollup["λ daily-rollup<br/>DuckDB over Parquet"]
-  sched["Static GTFS"] --> import["λ schedule-import"] --> lake
-  rollup --> site[("S3 site<br/>immutable JSON builds")]
-  site --> cdn["CloudFront"] --> browser["React app"]
-  browser --> api["λ API (FastAPI)"] --> pg[("Neon Postgres<br/>accounts, commutes")]
-  browser -. "live panel" .-> mbta["MBTA v3 API"]
+  feed["MBTA live feed"] -- "every minute" --> ingest["Work out arrivals"]
+  ingest --> lake[("S3 data lake")]
+  lake -- "every minute" --> score["Forecast delays<br/>(LightGBM)"]
+  score --> lake
+  lake -- "weekly" --> train["Retrain and compare<br/>(GitHub Actions)"]
+  train -- "only if clearly better" --> score
+  lake -- "nightly" --> publish["Reliability stats and<br/>forecast grading"]
+  publish --> web["React site<br/>(CloudFront)"]
+  web --> api["FastAPI"] --> pg[("Postgres")]
 ```
 
-- **Arrival inference:** the feed only lists *future* stops. When a stop's prediction disappears between two snapshots, the vehicle served it. Vehicle positions refine the estimate. Every arrival carries a method and a confidence level. See [methodology](docs/methodology.md) and [`core/inference/diff.py`](backend/src/stopwatch/core/inference/diff.py).
-- **Modular monolith:** one Python codebase with enforced layers (`import-linter`): a pure core with no I/O, then platform adapters, the catalog, ingest, feature modules, and entry points. It is deployed as several Lambda functions in two packages.
-- **$0 when idle:** no always-on servers, no NAT, no RDS. The per-minute path never touches Postgres, so the free-tier database can sleep.
-- **Trustworthy publishing:** a data-quality gate runs before each atomic manifest swap, and rollback is one command.
+- **Finding arrivals.** The feed lists only upcoming stops and keeps no history. When a stop disappears between two snapshots, the vehicle has served it. Vehicle positions sharpen the time. ([code](backend/src/stopwatch/core/inference/diff.py))
+- **No peeking at the future.** Each training row uses only what was known at that moment. Days are split by date, and tests rewrite later arrivals to prove that earlier rows don't change.
+- **An honest baseline.** The first comparison showed a 39% improvement, but the simple rule it was up against was too weak. A tougher rule brought that down to 23%, and that is the number reported here.
+- **Safe model updates.** A new model goes live only if its error is at least 1% lower, the gain is statistically clear, and no time horizon gets more than 2% worse. Going back takes one command.
+- **Graded every night.** Each forecast is compared with what happened and with the MBTA's prediction from the same moment. The page also warns when live data drifts from the training data.
+- **Nothing runs when idle.** Everything is serverless, at an estimated cost of under $1.50 a month.
 
-Design docs: [architecture](docs/04-architecture.md) · [security & reliability](docs/05-security-reliability.md) · [testing & operations](docs/06-quality-operations.md) · [interface contracts](docs/contracts.md) · [ADRs](docs/adr/README.md)
-
-## Delay forecasts
-
-A model predicts how late each bus and train will be 10, 20 and 30 minutes ahead, and is graded every night against what happened and against the MBTA's own prediction from the same moment.
-
-- **Pipeline:** point-in-time features with leakage checks, split by service day.
-- **Models:** LightGBM and a small PyTorch network against three simple baselines, tracked in MLflow.
-- **Serving:** a container on AWS Lambda scores every new minute of data; live and training features are tested to be identical.
-- **Monitoring:** live error, input drift and timing on a public page (`/forecast`).
-- **Retraining:** weekly in GitHub Actions; a new model goes live only if it is clearly better, and rollback is one command.
-
-**Status:** built and tested on a simulated network, off by default. There are no results on real MBTA data yet. Details: [delay model](docs/ml/delay-model.md) · [running it](docs/ml/operations.md)
+**Built with:** Python, LightGBM, PyTorch, MLflow, DuckDB, FastAPI, PostgreSQL · React, TypeScript · AWS Lambda, S3, CloudFront, Terraform, GitHub Actions
 
 ## Run it locally
 
-Requirements: Docker, [uv](https://docs.astral.sh/uv/), and Node 22+.
+You need Docker, [uv](https://docs.astral.sh/uv/) and Node 22 or newer.
 
 ```bash
-make install   # backend (uv) + frontend (npm) dependencies
-make dev       # Postgres, migrations, API, live worker and web at http://localhost:5173
+make install   # Python and Node dependencies
+make dev       # everything, at http://localhost:5173
 ```
 
-```bash
-make demo      # same stack, but the worker replays recorded MBTA snapshots (works offline)
-```
+`make demo` runs the same thing offline from recorded data. If port 8000 is taken, use `API_PORT=8010 make dev`. `make help` lists the rest, including tests and model training.
 
-If port 8000 is taken on your machine, run `API_PORT=8010 make dev` (the web app still talks to the API inside Docker). The worker imports the MBTA schedule on first start (~10 s), ingests every minute, and publishes a "today so far" build every 15 minutes. Sign in with **Try a demo account**. Google sign-in needs `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` in `.env` (see `.env.example`).
+More than 470 automated tests run on every change, from unit tests to full browser tests. To put it on AWS, follow [infra/README.md](infra/README.md).
 
-Useful targets (`make help` lists all of them):
+## Limits
 
-| Target | Does |
-|---|---|
-| `make test` | All backend tests with coverage (needs `make db`) |
-| `make lint` / `make typecheck` | Ruff, module-boundary contracts, mypy (strict on the core) |
-| `make ingest-once` / `make rollup DATE=…` | Run one pipeline step on the host |
-| `make replay DIR=backend/tests/fixtures/rt_snapshots/sample` | Replay recorded snapshots through inference |
-| `make verify-db` | Smoke-check a database (restore drills) |
-
-For the frontend, run `npm test`, `npm run test:e2e` and `npm run build` in `frontend/`. `npm run dev:mock` runs the UI with no backend.
-
-## Deploy to AWS
-
-Everything is Terraform under [`infra/`](infra/). A GitHub Actions pipeline builds once, deploys to staging, runs smoke tests, and promotes to prod behind a manual approval. One-time setup:
-
-1. **AWS account:** MFA on root and an admin user. Run `make bootstrap GITHUB_REPO=<owner/repo> OWNER=<you>`, which creates the Terraform state bucket and the GitHub OIDC deploy roles. Ask AWS to raise the Lambda concurrency quota: new accounts allow 10, and each environment reserves 17 (until it's approved, deploy with `reserve_concurrency = false`; see [`infra/README.md`](infra/README.md)).
-2. **Neon:** create a free project with an owner role and an app role, then run the migrations (`make migrate-cloud ENV=staging`).
-3. **Google OAuth client:** redirect URI `https://<your-cloudfront-domain>/api/v1/auth/callback`.
-4. **Infrastructure:** `make up ENV=staging`, then set the SSM parameters (`database_url`, `session_secret`, OAuth, and optionally VAPID keys and a Groq API key) with `aws ssm put-parameter --overwrite`. Terraform creates them as `unset`, so these secrets never enter its state (the CloudFront origin secret is the one documented exception). CI needs repository variables and environments; [`infra/README.md`](infra/README.md) lists them.
-5. **Alerts:** confirm the SNS email subscription. Budgets alert at $1 actual and $5 forecast.
-
-`make down ENV=staging` removes everything again. Prod refuses to destroy data unless `ALLOW_DATA_DESTROY=1` is set. Details: [06 §4](docs/06-quality-operations.md#4-infrastructure-as-code-terraform).
-
-## Known limitations
-
-- **60-second polling:** arrival times are inferred at minute granularity. The LAMP comparison above suggests little precision is lost.
-- **Coverage builds over time:** the published window is 28 days, so a fresh deployment starts thin and every view says so.
-- **Unofficial estimates:** delays are measured against the published schedule. Trips the MBTA adds on the fly appear as arrivals but not in delay statistics.
-- **Single region, no sub-minute freshness:** a deliberate cost tradeoff ([ADR-003](docs/adr/0003-poll-feeds-every-60-seconds.md)).
-- **Real users:** none yet.
+- **Little live history yet.** The model went live on December 29, 2026, and its test week included Christmas. Monitoring already flags 4 of its 17 inputs as different from the training data.
+- **Only vehicles already on their way.** Trips that haven't started, and canceled or skipped stops, aren't forecast.
+- **No weather, events or service alerts** in the model.
+- **No real users yet.**
 
 ## Repository
 
 ```text
-backend/    Python 3.13: core (pure), platform adapters, ingest, rollups, API, jobs, tests
-frontend/   React + TypeScript + Vite app, Vitest + Playwright
-infra/      Terraform: bootstrap, modules, staging/prod envs
-docs/       Product spec, design, contracts, ADRs, methodology, privacy, feed notes
-evals/      Ask Stopwatch eval set and cost-capped runner
-scripts/    Lambda packaging, fixture recording, backups, dev helpers
+backend/    Python: feed ingest, arrival detection, forecasting, API, jobs
+frontend/   React and TypeScript site
+infra/      Terraform for AWS
+docs/       Methodology, model, architecture, decisions
 ```
 
-Built with AI coding assistance. Every result above was checked independently: by tests, by comparison with live MBTA data and LAMP, or by hand.
+LateBy was built under the name Stopwatch, so the repository, Python package and AWS resources still use it.
 
-License: [MIT](LICENSE).
+Built with AI coding assistance. The results above come from the live system and its training runs. [MIT licensed](LICENSE).
