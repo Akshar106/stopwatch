@@ -1,10 +1,12 @@
-# Stopwatch
+# Transit Delay Forecasting
 
-**Stop-level transit reliability for riders.** Stopwatch captures the MBTA's real-time feed every minute, works out when each bus and train actually reached each stop, and shows how reliable *your* stop is at *your* time, by hour and by day. It is designed to run 24/7 on a scale-to-zero AWS pipeline for under $1/month.
+**Live delay forecasts and stop-level reliability for Boston's MBTA.** The project (code name *Stopwatch*) reads the MBTA's real-time feed every minute, works out when each bus and train really reached each stop, and uses that history to do two things: show how reliable *your* stop is at *your* time, and forecast how late each vehicle will be **10, 20 and 30 minutes ahead**. It runs 24/7 on a scale-to-zero AWS pipeline, with no always-on servers.
 
 > Independent, unofficial estimates. Not affiliated with the MBTA.
 
-**Status (2026-10-19):** live on AWS **staging** at **https://d17jryznsw1c4l.cloudfront.net**, collecting the MBTA feed every minute since 2026-10-19 19:16 UTC. Reliability views fill in as days accumulate (28-day window), and the numbers below are still from local runs. Prod is not deployed.
+**Headline result:** on a week of trips the model had never seen (1.7M forecasts, Dec 21-27 2026), mean error was **127 s against 164 s** for the best simple rule, **23% lower**, with zero test rows using future information. See [Delay forecasts](#delay-forecasts).
+
+**Status (2026-12-30):** the pipeline and website run on AWS **staging** at **https://d17jryznsw1c4l.cloudfront.net**, collecting the feed every minute since 2026-10-19. The forecasting model went live on staging on 2026-12-29. Prod is not deployed.
 
 ## What it does
 
@@ -14,6 +16,7 @@
 - **Saved commutes** (Google sign-in or a 24-hour demo account) with a personal summary for your days and time window.
 - *Optional:* **push alerts** when your bus is predicted late or canceled.
 - *Optional:* **Ask Stopwatch**, plain-English questions answered only from computed data via Groq (`openai/gpt-oss-120b`; Groq's free plan works), with a hard monthly spend cap.
+- **Delay forecasts:** a live model predicts delay 10, 20 and 30 minutes ahead for vehicles already on their trip, graded every night on a public `/forecast` page.
 - **Public data-health page:** feed freshness, collection gaps, and daily coverage.
 
 ## Screenshots
@@ -35,9 +38,9 @@ These are real screenshots, not mockups. They were captured on **2026-10-19** fr
   </tr>
 </table>
 
-## Measured so far
+## Pipeline measurements
 
-All numbers are from **one evening of live data (2026-10-18)** on a laptop. Treat them as early, not steady state.
+These numbers are from **one evening of live data (2026-10-18)** on a laptop, taken when the pipeline was first built. Treat them as early, not steady state. Forecast results are in the next section.
 
 | What | Value |
 |---|---|
@@ -48,7 +51,7 @@ All numbers are from **one evening of live data (2026-10-18)** on a laptop. Trea
 | Static schedule import (3.08M stop times → Parquet + Postgres catalog) | ~10 s |
 | Daily rollup for a partial day (26k arrivals → 165 route files) | ~3 s |
 | Initial JS (gzip) | 124.6 KB (budget 200 KB) |
-| Tests | 300 backend (unit, property-based, golden replay, integration, API authorization matrix), 86 frontend unit, 24 Playwright E2E + axe |
+| Tests | Backend unit, property-based, golden-replay, integration and API authorization-matrix tests; frontend unit tests; Playwright E2E with axe accessibility checks |
 | Estimated AWS cost when deployed | ≈ $0.77/month ([cost model](docs/04-architecture.md#101-cost-estimate-prod-steady-state-after-any-credits)) |
 
 ¹ LAMP is computed by the MBTA from the same real-time feeds. Agreement shows that polling once a minute and inferring arrivals from disappearing predictions loses essentially nothing compared with the agency's own processing. It does **not** independently prove the feed is accurate.
@@ -78,15 +81,32 @@ Design docs: [architecture](docs/04-architecture.md) · [security & reliability]
 
 ## Delay forecasts
 
-A model predicts how late each bus and train will be 10, 20 and 30 minutes ahead, and is graded every night against what happened and against the MBTA's own prediction from the same moment.
+A model predicts how late each bus and train will be when it reaches a stop, 10, 20 and 30 minutes ahead. It learns from the arrival history the pipeline collects, is graded every night against what happened, and retrains itself weekly.
 
-- **Pipeline:** point-in-time features with leakage checks, split by service day.
-- **Models:** LightGBM and a small PyTorch network against three simple baselines, tracked in MLflow.
-- **Serving:** a container on AWS Lambda scores every new minute of data; live and training features are tested to be identical.
-- **Monitoring:** live error, input drift and timing on a public page (`/forecast`).
-- **Retraining:** weekly in GitHub Actions; a new model goes live only if it is clearly better, and rollback is one command.
+**Results** (test week Dec 21-27 2026, never seen in training; mean absolute error in seconds):
 
-**Status:** built and tested on a simulated network, off by default. There are no results on real MBTA data yet. Details: [delay model](docs/ml/delay-model.md) · [running it](docs/ml/operations.md)
+| | Model | Best simple rule | Less error |
+|---|---|---|---|
+| **All forecasts (1.73M)** | **127** | 164 | **22.6%** |
+| 10 minutes ahead | 100 | 133 | 24.7% |
+| 20 minutes ahead | 155 | 197 | 21.1% |
+| 30 minutes ahead | 207 | 258 | 19.7% |
+| Bus / subway / light rail | 132 / 77 / 119 | 172 / 94 / 140 | 23.5% / 18.3% / 15.6% |
+
+The model beat the best simple rule on all seven test days (19% to 24%). A separate weekly training run on GitHub Actions gave the same 22.6% gain. The 95% interval for the gain is 33 to 41 seconds. LightGBM and the PyTorch network finished nearly tied; LightGBM is live because it scored slightly better on validation days.
+
+- **Data:** 19.1M training rows built from 69 full days. Training used 5.5M sampled rows from 55 days.
+- **Features (17):** schedule (route, stop, hour, day, horizon), the trip's last known delay and how many stops remain, the route's average delay over the last 30 minutes, the vehicle ahead, and the usual delay at that stop and hour over the last 14 days.
+- **No peeking at the future:** features are point-in-time, days are split by date with one day dropped between parts, and a check over all 1.7M test rows found **zero** that used future information. Training and live features are tested to be identical on a full simulated day.
+- **Baselines:** five simple rules, including *keeps its current delay*. The first comparison made the model look 35-39% better, because the baselines were too weak; the *best rule* baseline brought the honest gain to 23%.
+- **Models:** LightGBM and a small PyTorch network, both learning a correction to a base forecast. Every run is tracked in MLflow.
+- **Serving:** a container on AWS Lambda makes about 350 forecasts in about 1.1 s for each new minute of data.
+- **Monitoring:** nightly grading, input drift (PSI), forecast coverage and timing, published on `/forecast`.
+- **Retraining:** weekly in GitHub Actions. A new model goes live only if it is at least 1% better than the live one, the 95% interval of the gain is above zero, and no horizon gets more than 2% worse. Rollback is one command.
+
+**What this does not claim:** it is not shown to beat the MBTA's own predictions (that comparison starts 2026-12-30; the MBTA may win, since it knows where each vehicle is right now). The test week included Christmas. The model only forecasts vehicles already on their trip, and does not use weather, events or service alerts. There are no user numbers yet.
+
+Details: [delay model](docs/ml/delay-model.md) · [running it](docs/ml/operations.md)
 
 ## Run it locally
 
@@ -133,6 +153,7 @@ Everything is Terraform under [`infra/`](infra/). A GitHub Actions pipeline buil
 - **Coverage builds over time:** the published window is 28 days, so a fresh deployment starts thin and every view says so.
 - **Unofficial estimates:** delays are measured against the published schedule. Trips the MBTA adds on the fly appear as arrivals but not in delay statistics.
 - **Single region, no sub-minute freshness:** a deliberate cost tradeoff ([ADR-003](docs/adr/0003-poll-feeds-every-60-seconds.md)).
+- **Forecast scope:** vehicles already on their trip only, and one unusual test week (Christmas). Weather, events and alerts are not used yet.
 - **Real users:** none yet.
 
 ## Repository
